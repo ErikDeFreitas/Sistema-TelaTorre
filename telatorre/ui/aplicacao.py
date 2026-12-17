@@ -206,6 +206,9 @@ def executar(apos_atualizar: bool = False) -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("TelaTorre")
     app.setQuitOnLastWindowClosed(False)
+    from telatorre.ui.estilo import aplicar_tema
+
+    aplicar_tema(app)
     if apos_atualizar and not aguardar_instancia_sair(_instancia_existe, time.sleep, time.monotonic):
         return 0  # a versão antiga não saiu; ela continua rodando
     if _avisar_instancia_existente():

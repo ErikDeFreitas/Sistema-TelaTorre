@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QDialog, QLabel, QMessageBox, QProgressBar, QVBoxLayout
+from tcm_ui.components import BarraProgresso, Modal, Texto
 
 from telatorre import NOME_EXE, REPOSITORIO, VERSAO, atualizador
 
@@ -23,23 +23,22 @@ def _mb(n: int) -> str:
     return f"{n / (1024 * 1024):.1f}".replace(".", ",")
 
 
-class DialogoAtualizacao(QDialog):
-    """Por cima de tudo, no monitor mais à esquerda. Sem cancelar: só `encerrar()` fecha."""
+class DialogoAtualizacao(Modal):
+    """Por cima de tudo, no monitor mais à esquerda. Sem cancelar: Esc e o X não fecham; só `encerrar()`."""
 
     def __init__(self, versao: str):
-        super().__init__(None, Qt.WindowType.Dialog | Qt.WindowType.CustomizeWindowHint
-                         | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowStaysOnTopHint)
-        self.setWindowTitle("TelaTorre – atualização")
+        super().__init__("Atualizando o TelaTorre",
+                         f"Instalando a versão {versao}. As janelas da parede continuam abertas; "
+                         "o TelaTorre reinicia sozinho ao terminar.", None, "info")
+        self.setModal(False)
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        self.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
         self._liberado = False
-        self.texto = QLabel(f"Atualizando o TelaTorre para a versão {versao}.\n"
-                            "As janelas da parede continuam abertas; o TelaTorre reinicia ao terminar.")
-        self.barra = QProgressBar()
+        self.barra = BarraProgresso()
         self.barra.setRange(0, 0)  # indeterminada até saber o total
-        self.barra.setMinimumWidth(420)
-        self.texto_mb = QLabel("")
-        caixa = QVBoxLayout(self)
-        for w in (self.texto, self.barra, self.texto_mb):
-            caixa.addWidget(w)
+        self.texto_mb = Texto("", "dica")
+        self.corpo.addWidget(self.barra)
+        self.corpo.addWidget(self.texto_mb)
 
     def mostrar(self) -> None:
         self.adjustSize()
@@ -82,7 +81,9 @@ def _encerrar_processo() -> None:
 
 
 def _caixa(texto: str) -> None:
-    QMessageBox.information(None, "TelaTorre – atualização", texto)
+    from telatorre.ui.estilo import avisar
+
+    avisar(None, "Atualização do TelaTorre", texto)
 
 
 class Atualizacao(QObject):

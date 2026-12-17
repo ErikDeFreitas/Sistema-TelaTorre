@@ -10,6 +10,7 @@ if ($LASTEXITCODE -ne 0) { throw "Testes falharam; exe não gerado." }
   --name TelaTorre `
   --paths . `
   --collect-submodules telatorre `
+  --collect-data tcm_ui `
   --exclude-module PySide6.QtWebEngineCore `
   --exclude-module PySide6.QtWebEngineWidgets `
   --exclude-module PySide6.QtQml `

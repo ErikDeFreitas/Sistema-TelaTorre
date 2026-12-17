@@ -94,6 +94,9 @@ def listar(pids: set[int] | None = None) -> list[JanelaInfo]:
     return encontradas
 
 
+_TENTATIVAS_ENCAIXE = 3
+
+
 def _aplicar(hwnd: int, x: int, y: int, largura: int, altura: int, no_topo: bool) -> None:
     depois_de = w.HWND_TOPMOST if no_topo else w.HWND_NOTOPMOST
     flags = w.SWP_NOACTIVATE | w.SWP_FRAMECHANGED | w.SWP_SHOWWINDOW
@@ -114,11 +117,18 @@ def posicionar(hwnd: int, destino: Retangulo, sem_bordas: bool, no_topo: bool) -
         if novo != estilo:
             w.SetWindowLongPtrW(hwnd, w.GWL_STYLE, novo)
     _aplicar(hwnd, destino.x, destino.y, destino.largura, destino.altura, no_topo)
-    # compensa as bordas invisíveis (Windows 10/11) para a parte visível encaixar exato
-    jan, vis = _ret_janela(hwnd), _ret_visivel(hwnd)
-    esq, topo = vis.left - jan.left, vis.top - jan.top
-    dir_, baixo = jan.right - vis.right, jan.bottom - vis.bottom
-    if esq or topo or dir_ or baixo:
+    # Reaplica até a parte visível encaixar exato. Dois motivos para a 1ª vez não bastar:
+    # - as bordas invisíveis do Windows 10/11 ficam fora da parte visível;
+    # - ao chegar num monitor com outra escala, o programa se redimensiona sozinho pela
+    #   proporção dos DPIs (WM_DPICHANGED), ex.: 800 px viram 1000 px indo de 100% para 125%.
+    for _ in range(_TENTATIVAS_ENCAIXE):
+        jan, vis = _ret_janela(hwnd), _ret_visivel(hwnd)
+        if (vis.left, vis.top, vis.right, vis.bottom) == (
+            destino.x, destino.y, destino.x + destino.largura, destino.y + destino.altura
+        ):
+            break
+        esq, topo = vis.left - jan.left, vis.top - jan.top
+        dir_, baixo = jan.right - vis.right, jan.bottom - vis.bottom
         _aplicar(
             hwnd,
             destino.x - esq,

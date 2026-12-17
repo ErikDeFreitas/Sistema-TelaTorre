@@ -14,11 +14,11 @@ if TYPE_CHECKING:
     from telatorre.ui.aplicacao import Controlador
 
 CORES_STATUS = {
-    StatusVigia.ATIVO: "#2e7d32",
-    StatusVigia.MANUTENCAO: "#f9a825",
-    StatusVigia.CONFIG_ABERTA: "#f9a825",
-    StatusVigia.SEM_LAYOUT: "#757575",
-    StatusVigia.PAREDE_NAO_CONFERE: "#c62828",
+    StatusVigia.ATIVO: "#16A34A",
+    StatusVigia.MANUTENCAO: "#D97706",
+    StatusVigia.CONFIG_ABERTA: "#D97706",
+    StatusVigia.SEM_LAYOUT: "#6B7280",
+    StatusVigia.PAREDE_NAO_CONFERE: "#DC2626",
 }
 
 
@@ -28,7 +28,7 @@ def desenhar_icone(cor: str) -> QIcon:
     pix.fill(Qt.GlobalColor.transparent)
     p = QPainter(pix)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setBrush(QColor("#263238"))
+    p.setBrush(QColor("#111827"))
     p.setPen(Qt.PenStyle.NoPen)
     p.drawRoundedRect(0, 8, 64, 48, 6, 6)
     p.setBrush(QColor(cor))
@@ -78,7 +78,7 @@ class Bandeja(QSystemTrayIcon):
             self.controlador.abrir_configuracao()
 
     def atualizar(self, status: StatusVigia, texto: str) -> None:
-        self.setIcon(desenhar_icone(CORES_STATUS.get(status, "#757575")))
+        self.setIcon(desenhar_icone(CORES_STATUS.get(status, "#6B7280")))
         self.setToolTip(texto)
         if status == StatusVigia.PAREDE_NAO_CONFERE and self._status != status:
             self.showMessage("TelaTorre", "As telas não batem com a configuração. O vigia está parado.",

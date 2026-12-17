@@ -64,6 +64,9 @@ O que o vigia faz a cada 5 segundos:
 
 Os tempos podem ser mudados em Configurar > **Ajustes**.
 
+As telas seguem o visual padrão dos sistemas da TCM (pacote [tcm-ui](https://github.com/ErikDeFreitas/Tcm-ui)).
+O botão de sol/lua no canto da configuração troca entre tema claro e escuro, e a escolha fica salva.
+
 ## Atualização automática
 
 O TelaTorre procura uma versão nova nas Releases do GitHub (`ErikDeFreitas/Sistema-TelaTorre`) ao abrir e
@@ -111,3 +114,6 @@ python -m venv .venv
 .venv\Scripts\python -m telatorre.app       # roda usando a pasta dados-dev
 powershell -ExecutionPolicy Bypass -File scripts\gerar_exe.ps1   # gera dist\TelaTorre.exe
 ```
+
+O `requirements.txt` instala o tcm-ui direto do GitHub (precisa de `git` no PATH). O exe leva o tema junto
+(`--collect-data tcm_ui` no `gerar_exe.ps1`).

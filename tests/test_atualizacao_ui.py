@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from telatorre import VERSAO
 from telatorre.atualizador import ErroAtualizacao
 from telatorre.modelo import Ajustes
 
@@ -116,7 +117,7 @@ def test_falha_no_aplicar_continua_na_versao_atual(app):
 def test_manual_em_dia_avisa(app):
     c = Cena(app, info=None)
     c.atu.procurar_agora()
-    assert c.avisos == ["O TelaTorre já está na versão mais nova (0.1.0)."]
+    assert c.avisos == [f"O TelaTorre já está na versão mais nova ({VERSAO})."]
 
 
 def test_manual_com_erro_avisa(app):
