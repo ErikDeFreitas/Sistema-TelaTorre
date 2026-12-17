@@ -1,0 +1,9 @@
+# fora do grafo: ambiente, compilação, dados locais e registros de trabalho
+.venv/
+build/
+dist/
+dados-dev/
+.pytest_cache/
+.superpowers/
+__pycache__/
+*.spec

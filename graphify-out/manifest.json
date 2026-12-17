@@ -1,0 +1,260 @@
+{
+  "scripts/gerar_exe.ps1": {
+    "mtime": 1797510613.8310142,
+    "seen": 1797511761.9157352,
+    "ast_hash": "4571b944c618a0ff4d3e7e6e8b1fe4db",
+    "semantic_hash": "4571b944c618a0ff4d3e7e6e8b1fe4db"
+  },
+  "telatorre/__init__.py": {
+    "mtime": 1797509928.7051468,
+    "seen": 1797511761.9157426,
+    "ast_hash": "72608e888b95c22246340c3e465152b4",
+    "semantic_hash": "72608e888b95c22246340c3e465152b4"
+  },
+  "telatorre/_win32.py": {
+    "mtime": 1797511299.3430536,
+    "seen": 1797511761.9157465,
+    "ast_hash": "02b70f3ca673caddbc9dc208638a34b8",
+    "semantic_hash": "02b70f3ca673caddbc9dc208638a34b8"
+  },
+  "telatorre/app.py": {
+    "mtime": 1797510613.7541306,
+    "seen": 1797511761.9157486,
+    "ast_hash": "0b47afd073aef90a4f05c0ea3abe200e",
+    "semantic_hash": "0b47afd073aef90a4f05c0ea3abe200e"
+  },
+  "telatorre/caminhos.py": {
+    "mtime": 1797509965.1893313,
+    "seen": 1797511761.9157505,
+    "ast_hash": "2edf563589d36bd3fd81e14f1deb5b3c",
+    "semantic_hash": "2edf563589d36bd3fd81e14f1deb5b3c"
+  },
+  "telatorre/dpi.py": {
+    "mtime": 1797510215.9456816,
+    "seen": 1797511761.9157522,
+    "ast_hash": "1b783834bd33939bfcd51888c16ca8c3",
+    "semantic_hash": "1b783834bd33939bfcd51888c16ca8c3"
+  },
+  "telatorre/estado.py": {
+    "mtime": 1797511214.5767841,
+    "seen": 1797511761.915754,
+    "ast_hash": "c059210c1b03fd1e0daafceb2bad3853",
+    "semantic_hash": "c059210c1b03fd1e0daafceb2bad3853"
+  },
+  "telatorre/executavel.py": {
+    "mtime": 1797510613.62184,
+    "seen": 1797511761.9157553,
+    "ast_hash": "45bb44bf803e9eaa79381f8179e620b2",
+    "semantic_hash": "45bb44bf803e9eaa79381f8179e620b2"
+  },
+  "telatorre/inicializacao.py": {
+    "mtime": 1797510301.0790002,
+    "seen": 1797511761.9157567,
+    "ast_hash": "18eb3c15f3af05ddd1468b8808d1205f",
+    "semantic_hash": "18eb3c15f3af05ddd1468b8808d1205f"
+  },
+  "telatorre/janelas.py": {
+    "mtime": 1797511299.3490503,
+    "seen": 1797511761.9157581,
+    "ast_hash": "c3eef33d2ed2cea5136d5bb7fad8ff65",
+    "semantic_hash": "c3eef33d2ed2cea5136d5bb7fad8ff65"
+  },
+  "telatorre/modelo.py": {
+    "mtime": 1797511298.8819792,
+    "seen": 1797511761.9157593,
+    "ast_hash": "f2e3ece5f9bdc10debf0150ff266dca6",
+    "semantic_hash": "f2e3ece5f9bdc10debf0150ff266dca6"
+  },
+  "telatorre/monitores.py": {
+    "mtime": 1797510215.9796834,
+    "seen": 1797511761.9157615,
+    "ast_hash": "2a66853073610998d37fdaa284cb54da",
+    "semantic_hash": "2a66853073610998d37fdaa284cb54da"
+  },
+  "telatorre/parede.py": {
+    "mtime": 1797509997.3289802,
+    "seen": 1797511761.9157627,
+    "ast_hash": "a1786765d72d79cddd29b9aac3e911ef",
+    "semantic_hash": "a1786765d72d79cddd29b9aac3e911ef"
+  },
+  "telatorre/processos.py": {
+    "mtime": 1797511364.431225,
+    "seen": 1797511761.9157643,
+    "ast_hash": "47f26d9266378f64d6a4c008ae55a5f6",
+    "semantic_hash": "47f26d9266378f64d6a4c008ae55a5f6"
+  },
+  "telatorre/registro.py": {
+    "mtime": 1797510301.0458393,
+    "seen": 1797511761.9157655,
+    "ast_hash": "9715d366c74897f2b1502517d663f82c",
+    "semantic_hash": "9715d366c74897f2b1502517d663f82c"
+  },
+  "telatorre/senha.py": {
+    "mtime": 1797510019.2046132,
+    "seen": 1797511761.915767,
+    "ast_hash": "e771a4e1e5781a7729db254b5e4b5cc1",
+    "semantic_hash": "e771a4e1e5781a7729db254b5e4b5cc1"
+  },
+  "telatorre/sistema.py": {
+    "mtime": 1797511299.3410118,
+    "seen": 1797511761.9157686,
+    "ast_hash": "c46e5563d88155bd3636d4c42548be8f",
+    "semantic_hash": "c46e5563d88155bd3636d4c42548be8f"
+  },
+  "telatorre/sistema_windows.py": {
+    "mtime": 1797511299.3620071,
+    "seen": 1797511761.91577,
+    "ast_hash": "1ec99ef232710cb70a263d30eadf4290",
+    "semantic_hash": "1ec99ef232710cb70a263d30eadf4290"
+  },
+  "telatorre/ui/__init__.py": {
+    "mtime": 1797509928.7061422,
+    "seen": 1797511761.9157715,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "telatorre/ui/aplicacao.py": {
+    "mtime": 1797511299.3690045,
+    "seen": 1797511761.915773,
+    "ast_hash": "f38e4cd5965e39bdcfe649500aacdbe5",
+    "semantic_hash": "f38e4cd5965e39bdcfe649500aacdbe5"
+  },
+  "telatorre/ui/bandeja.py": {
+    "mtime": 1797510474.3969433,
+    "seen": 1797511761.9157743,
+    "ast_hash": "5031c9e8fc226f8aafe5708acf51abda",
+    "semantic_hash": "5031c9e8fc226f8aafe5708acf51abda"
+  },
+  "telatorre/ui/dialogo_senha.py": {
+    "mtime": 1797511299.3650067,
+    "seen": 1797511761.915776,
+    "ast_hash": "c62419c2944622fe1bbd1396df4dfed9",
+    "semantic_hash": "c62419c2944622fe1bbd1396df4dfed9"
+  },
+  "telatorre/ui/editor_parede.py": {
+    "mtime": 1797510357.5981722,
+    "seen": 1797511761.9157777,
+    "ast_hash": "dc6b04947d43c4628aa210b9925bb0cc",
+    "semantic_hash": "dc6b04947d43c4628aa210b9925bb0cc"
+  },
+  "telatorre/ui/janela_config.py": {
+    "mtime": 1797511299.3620071,
+    "seen": 1797511761.9157794,
+    "ast_hash": "775d3eb6f376aa64e844a673c27291f3",
+    "semantic_hash": "775d3eb6f376aa64e844a673c27291f3"
+  },
+  "telatorre/vigia.py": {
+    "mtime": 1797511214.5777855,
+    "seen": 1797511761.9157805,
+    "ast_hash": "e9a9a0c60cac99ff8d2bd3d6efb2b7c2",
+    "semantic_hash": "e9a9a0c60cac99ff8d2bd3d6efb2b7c2"
+  },
+  "tests/conftest.py": {
+    "mtime": 1797509928.7391422,
+    "seen": 1797511761.915782,
+    "ast_hash": "2e21b6176d44315255deb5dded3b8f72",
+    "semantic_hash": "2e21b6176d44315255deb5dded3b8f72"
+  },
+  "tests/fakes.py": {
+    "mtime": 1797511190.564047,
+    "seen": 1797511761.9157836,
+    "ast_hash": "7e907550f457c65cf6ad647f1c9e0b24",
+    "semantic_hash": "7e907550f457c65cf6ad647f1c9e0b24"
+  },
+  "tests/test_app_cli.py": {
+    "mtime": 1797511250.1327305,
+    "seen": 1797511761.915785,
+    "ast_hash": "343cde2d5b4a07ba00e30221aba80963",
+    "semantic_hash": "343cde2d5b4a07ba00e30221aba80963"
+  },
+  "tests/test_dialogo_senha.py": {
+    "mtime": 1797511250.1636884,
+    "seen": 1797511761.9157865,
+    "ast_hash": "fca3d9891425d86ab9d649e37de34c8a",
+    "semantic_hash": "fca3d9891425d86ab9d649e37de34c8a"
+  },
+  "tests/test_editor_logica.py": {
+    "mtime": 1797511250.19569,
+    "seen": 1797511761.9157877,
+    "ast_hash": "9e25654511a110c7bb07ee6a79b99a66",
+    "semantic_hash": "9e25654511a110c7bb07ee6a79b99a66"
+  },
+  "tests/test_estado.py": {
+    "mtime": 1797510006.468087,
+    "seen": 1797511761.9157894,
+    "ast_hash": "50a75a387a2558b9167eca8815b312f9",
+    "semantic_hash": "50a75a387a2558b9167eca8815b312f9"
+  },
+  "tests/test_inicializacao.py": {
+    "mtime": 1797510285.4671597,
+    "seen": 1797511761.9157906,
+    "ast_hash": "ea35ae72b33edc85f2b3b417bd98b414",
+    "semantic_hash": "ea35ae72b33edc85f2b3b417bd98b414"
+  },
+  "tests/test_janelas_unidade.py": {
+    "mtime": 1797511250.0696898,
+    "seen": 1797511761.9157922,
+    "ast_hash": "3ab982fb72a280e6d3ef56c89611b962",
+    "semantic_hash": "3ab982fb72a280e6d3ef56c89611b962"
+  },
+  "tests/test_janelas_windows.py": {
+    "mtime": 1797510166.3144288,
+    "seen": 1797511761.9157934,
+    "ast_hash": "23e81130721781dcafedf5866143965e",
+    "semantic_hash": "23e81130721781dcafedf5866143965e"
+  },
+  "tests/test_modelo.py": {
+    "mtime": 1797511250.100751,
+    "seen": 1797511761.9157948,
+    "ast_hash": "ce776e0b19a40fc66a859674aeae7bf0",
+    "semantic_hash": "ce776e0b19a40fc66a859674aeae7bf0"
+  },
+  "tests/test_parede.py": {
+    "mtime": 1797509981.0475793,
+    "seen": 1797511761.9157963,
+    "ast_hash": "341251679e800040659a57d567aa297e",
+    "semantic_hash": "341251679e800040659a57d567aa297e"
+  },
+  "tests/test_processos.py": {
+    "mtime": 1797511363.394164,
+    "seen": 1797511761.9157977,
+    "ast_hash": "590670dd1f22cbce3289b4643f142e58",
+    "semantic_hash": "590670dd1f22cbce3289b4643f142e58"
+  },
+  "tests/test_senha.py": {
+    "mtime": 1797510006.4330873,
+    "seen": 1797511761.9157994,
+    "ast_hash": "efddf5b74db1881798df529915dbc07b",
+    "semantic_hash": "efddf5b74db1881798df529915dbc07b"
+  },
+  "tests/test_vigia.py": {
+    "mtime": 1797511225.7303393,
+    "seen": 1797511761.9158006,
+    "ast_hash": "a43ab201bacf615c6e5e1d2980ba14de",
+    "semantic_hash": "a43ab201bacf615c6e5e1d2980ba14de"
+  },
+  "README.md": {
+    "mtime": 1797510748.934432,
+    "seen": 1797511761.915802,
+    "ast_hash": "a50be2758571be3edca9664b8246210e",
+    "semantic_hash": "a50be2758571be3edca9664b8246210e"
+  },
+  "docs/superpowers/plans/2026-12-17-telatorre.md": {
+    "mtime": 1797509823.0444205,
+    "seen": 1797511761.9158037,
+    "ast_hash": "3b90b8d23d53185e1172ca89492b4da6",
+    "semantic_hash": "3b90b8d23d53185e1172ca89492b4da6"
+  },
+  "docs/superpowers/specs/2026-12-16-telatorre-design.md": {
+    "mtime": 1797509685.0217237,
+    "seen": 1797511761.915805,
+    "ast_hash": "f6fca63fa8808b1fd3b7a3f4caf4ad7a",
+    "semantic_hash": "f6fca63fa8808b1fd3b7a3f4caf4ad7a"
+  },
+  "requirements.txt": {
+    "mtime": 1797510222.6882567,
+    "seen": 1797511761.9158065,
+    "ast_hash": "95c83063a5af33755a8922f781fb2eab",
+    "semantic_hash": "95c83063a5af33755a8922f781fb2eab"
+  }
+}

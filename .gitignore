@@ -1,0 +1,12 @@
+.venv/
+build/
+dist/
+dados-dev/
+__pycache__/
+.superpowers/
+.pytest_cache/
+# graphify: só o grafo vai para o repositório
+graphify-out/cache/
+graphify-out/.graphify_*
+graphify-out/cost.json
+.claude/settings.json

@@ -1,0 +1,621 @@
+"""Janela de configuração: layouts e zonas, parede e ajustes."""
+
+from __future__ import annotations
+
+import copy
+import shlex
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QStackedWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from telatorre import inicializacao, monitores
+from telatorre.modelo import Config, Layout, MonitorParede, Programa, Site, Zona, perfil_padrao
+from telatorre.parede import conflitos, novo_id, parede_confere, parede_padrao, validar_zona
+from telatorre.ui.dialogo_senha import criar_senha
+from telatorre.ui.editor_parede import EditorParede, proximo_nome_zona, zona_do_painel
+
+if TYPE_CHECKING:
+    from telatorre.ui.aplicacao import Controlador
+
+TITULO = "TelaTorre – Configuração"
+
+
+def validar_config(config: Config) -> list[str]:
+    erros: list[str] = []
+    nomes = [l.nome.strip() for l in config.layouts]
+    if any(not n for n in nomes):
+        erros.append("Todo layout precisa de um nome.")
+    if len(set(nomes)) != len(nomes):
+        erros.append("Há dois layouts com o mesmo nome.")
+    if config.layout_ativo not in nomes:
+        erros.append("Escolha um layout ativo.")
+    numeros = [n for m in config.parede for n in m.numeros]
+    if len(set(numeros)) != len(numeros):
+        erros.append("Parede: há painéis com o mesmo número.")
+    for m in config.parede:
+        if len(m.numeros) != m.linhas * m.colunas:
+            erros.append("Parede: a numeração de cada tela precisa ter linhas × colunas números.")
+    for layout in config.layouts:
+        for n in conflitos(layout):
+            erros.append(f"Layout {layout.nome}: o painel {n} está em mais de uma zona.")
+        for zona in layout.zonas:
+            erro = validar_zona(config.parede, zona.paineis)
+            if erro:
+                erros.append(f"Layout {layout.nome}, zona {zona.nome}: {erro}")
+            if isinstance(zona.conteudo, Site) and not zona.conteudo.url.strip():
+                erros.append(f"Layout {layout.nome}, zona {zona.nome}: falta o endereço do site.")
+            if isinstance(zona.conteudo, Programa) and not zona.conteudo.executavel.strip():
+                erros.append(f"Layout {layout.nome}, zona {zona.nome}: falta o executável do programa.")
+            if isinstance(zona.conteudo, Programa) and zona.conteudo.processo.lower().endswith((".bat", ".cmd")):
+                erros.append(
+                    f"Layout {layout.nome}, zona {zona.nome}: informe no nome do processo o programa que o "
+                    f".bat abre (ex.: python.exe)."
+                )
+    return erros
+
+
+class FormZona(QGroupBox):
+    """Edita a zona escolhida; grava direto no objeto Zona da cópia da configuração."""
+
+    def __init__(self, ao_mudar):
+        super().__init__("Zona")
+        self.zona: Zona | None = None
+        self.ao_mudar = ao_mudar
+        self._carregando = False
+
+        self.nome = QLineEdit()
+        self.tipo = QComboBox()
+        self.tipo.addItems(["Nada", "Site", "Programa"])
+        self.paineis = QLabel()
+
+        self.url = QLineEdit()
+        self.url.setPlaceholderText("https://...")
+        self.perfil = QLineEdit()
+        self.perfil.setToolTip("Sites com o mesmo perfil dividem os logins salvos.")
+        pagina_site = QWidget()
+        f_site = QFormLayout(pagina_site)
+        f_site.addRow("Endereço:", self.url)
+        f_site.addRow("Perfil (logins):", self.perfil)
+
+        self.executavel = QLineEdit()
+        botao_exe = QPushButton("Procurar…")
+        botao_exe.setMaximumWidth(90)
+        botao_exe.clicked.connect(self._procurar_exe)
+        linha_exe = QHBoxLayout()
+        linha_exe.addWidget(self.executavel)
+        linha_exe.addWidget(botao_exe)
+        self.argumentos = QLineEdit()
+        self.argumentos.setPlaceholderText('ex.: "C:\\painel\\painel.py"')
+        self.pasta = QLineEdit()
+        botao_pasta = QPushButton("Procurar…")
+        botao_pasta.setMaximumWidth(90)
+        botao_pasta.clicked.connect(self._procurar_pasta)
+        linha_pasta = QHBoxLayout()
+        linha_pasta.addWidget(self.pasta)
+        linha_pasta.addWidget(botao_pasta)
+        self.processo = QLineEdit()
+        self.processo.setToolTip("Nome do processo dono da janela (ex.: python.exe).")
+        self.titulo = QLineEdit()
+        self.titulo.setToolTip("Trecho do título da janela, para distinguir de outras do mesmo processo.")
+        pagina_prog = QWidget()
+        f_prog = QFormLayout(pagina_prog)
+        f_prog.addRow("Executável:", linha_exe)
+        f_prog.addRow("Argumentos:", self.argumentos)
+        f_prog.addRow("Pasta de trabalho:", linha_pasta)
+        f_prog.addRow("Nome do processo:", self.processo)
+        f_prog.addRow("Título contém:", self.titulo)
+
+        self.paginas = QStackedWidget()
+        self.paginas.addWidget(QLabel("Zona vazia: nada é aberto aqui."))
+        self.paginas.addWidget(pagina_site)
+        self.paginas.addWidget(pagina_prog)
+
+        self.sem_bordas = QCheckBox("Sem barra de título e bordas")
+        self.no_topo = QCheckBox("Sempre no topo")
+
+        caixa = QFormLayout(self)
+        caixa.addRow("Nome:", self.nome)
+        caixa.addRow("Painéis:", self.paineis)
+        caixa.addRow("Conteúdo:", self.tipo)
+        caixa.addRow(self.paginas)
+        caixa.addRow(self.sem_bordas)
+        caixa.addRow(self.no_topo)
+
+        for campo in (self.nome, self.url, self.perfil, self.executavel, self.argumentos, self.pasta, self.processo, self.titulo):
+            campo.editingFinished.connect(self._gravar)
+        self.url.editingFinished.connect(self._sugerir_perfil)
+        self.executavel.editingFinished.connect(self._sugerir_processo)
+        self.tipo.currentIndexChanged.connect(self._tipo_mudou)
+        self.sem_bordas.toggled.connect(self._gravar)
+        self.no_topo.toggled.connect(self._gravar)
+        self.mostrar(None)
+
+    def mostrar(self, zona: Zona | None) -> None:
+        self._carregando = True
+        self.zona = zona
+        self.setEnabled(zona is not None)
+        for campo in (self.nome, self.url, self.perfil, self.executavel, self.argumentos, self.pasta, self.processo, self.titulo):
+            campo.clear()
+        if zona is not None:
+            self.nome.setText(zona.nome)
+            self.paineis.setText(", ".join(map(str, sorted(zona.paineis))))
+            c = zona.conteudo
+            if isinstance(c, Site):
+                self.url.setText(c.url)
+                self.perfil.setText(c.perfil)
+            elif isinstance(c, Programa):
+                self.executavel.setText(c.executavel)
+                self.argumentos.setText(shlex.join(c.argumentos) if c.argumentos else "")
+                self.pasta.setText(c.pasta)
+                self.processo.setText(c.processo)
+                self.titulo.setText(c.titulo_contem)
+            indice = 1 if isinstance(c, Site) else 2 if isinstance(c, Programa) else 0
+            self.tipo.setCurrentIndex(indice)
+            self.paginas.setCurrentIndex(indice)
+            self.sem_bordas.setChecked(zona.sem_bordas)
+            self.no_topo.setChecked(zona.no_topo)
+        else:
+            self.paineis.clear()
+        self._carregando = False
+
+    def _tipo_mudou(self, indice: int) -> None:
+        self.paginas.setCurrentIndex(indice)
+        self._gravar()
+
+    def _sugerir_perfil(self) -> None:
+        if self.url.text().strip() and not self.perfil.text().strip():
+            self.perfil.setText(perfil_padrao(self.url.text().strip()))
+            self._gravar()
+
+    def _sugerir_processo(self) -> None:
+        if self.executavel.text().strip() and not self.processo.text().strip():
+            self.processo.setText(Path(self.executavel.text().strip()).name)
+            self._gravar()
+
+    def _procurar_exe(self) -> None:
+        caminho, _ = QFileDialog.getOpenFileName(self, "Executável", "", "Programas (*.exe *.bat *.cmd);;Todos (*.*)")
+        if caminho:
+            self.executavel.setText(str(Path(caminho)))
+            self._sugerir_processo()
+            self._gravar()
+
+    def _procurar_pasta(self) -> None:
+        caminho = QFileDialog.getExistingDirectory(self, "Pasta de trabalho")
+        if caminho:
+            self.pasta.setText(str(Path(caminho)))
+            self._gravar()
+
+    def _gravar(self) -> None:
+        if self._carregando or self.zona is None:
+            return
+        z = self.zona
+        z.nome = self.nome.text().strip() or z.nome
+        tipo = self.tipo.currentIndex()
+        if tipo == 1:
+            url = self.url.text().strip()
+            z.conteudo = Site(url, self.perfil.text().strip() or perfil_padrao(url))
+        elif tipo == 2:
+            try:
+                argumentos = shlex.split(self.argumentos.text(), posix=False)
+            except ValueError:
+                argumentos = self.argumentos.text().split()
+            exe = self.executavel.text().strip()
+            z.conteudo = Programa(
+                exe,
+                [a.strip('"') for a in argumentos],
+                self.pasta.text().strip(),
+                self.processo.text().strip() or Path(exe).name,
+                self.titulo.text().strip(),
+            )
+        else:
+            z.conteudo = None
+        z.sem_bordas = self.sem_bordas.isChecked()
+        z.no_topo = self.no_topo.isChecked()
+        self.ao_mudar()
+
+
+class JanelaConfig(QDialog):
+    def __init__(self, controlador: "Controlador"):
+        super().__init__()
+        self.controlador = controlador
+        self.config: Config = copy.deepcopy(controlador.vigia.config)
+        self.setWindowTitle(TITULO)
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        self.resize(1400, 820)
+
+        abas = QTabWidget()
+        abas.addTab(self._aba_layouts(), "Layouts")
+        abas.addTab(self._aba_parede(), "Parede")
+        abas.addTab(self._aba_ajustes(), "Ajustes")
+
+        salvar = QPushButton("Salvar")
+        salvar.setDefault(True)
+        salvar.clicked.connect(self._salvar)
+        cancelar = QPushButton("Cancelar")
+        cancelar.clicked.connect(self.reject)
+        self.botao_manutencao = QPushButton()
+        self.botao_manutencao.clicked.connect(self._alternar_manutencao)
+        self._atualizar_botao_manutencao()
+
+        rodape = QHBoxLayout()
+        rodape.addWidget(self.botao_manutencao)
+        rodape.addStretch()
+        rodape.addWidget(cancelar)
+        rodape.addWidget(salvar)
+
+        caixa = QVBoxLayout(self)
+        caixa.addWidget(abas)
+        caixa.addLayout(rodape)
+        self._recarregar_layouts()
+        self._recarregar_parede()
+
+    # ---------- posição ----------
+
+    def showEvent(self, evento) -> None:
+        super().showEvent(evento)
+        telas = sorted(QGuiApplication.screens(), key=lambda t: (t.geometry().x(), t.geometry().y()))
+        if telas:
+            area = telas[0].availableGeometry()
+            self.move(area.center() - self.rect().center())
+
+    # ---------- aba Layouts ----------
+
+    def _aba_layouts(self) -> QWidget:
+        self.lista = QListWidget()
+        self.lista.currentRowChanged.connect(self._layout_escolhido)
+        botoes = QVBoxLayout()
+        for texto, acao in (
+            ("Novo", self._novo_layout),
+            ("Duplicar", self._duplicar_layout),
+            ("Renomear", self._renomear_layout),
+            ("Apagar", self._apagar_layout),
+            ("Tornar ativo", self._ativar_layout),
+        ):
+            b = QPushButton(texto)
+            b.clicked.connect(acao)
+            botoes.addWidget(b)
+        botoes.addStretch()
+        esquerda = QVBoxLayout()
+        esquerda.addWidget(QLabel("Layouts (★ = ativo)"))
+        esquerda.addWidget(self.lista)
+        esquerda.addLayout(botoes)
+
+        self.editor = EditorParede()
+        self.editor.selecao_mudou.connect(self._selecao_mudou)
+        self.editor.zona_clicada.connect(self._zona_clicada)
+        self.botao_criar_zona = QPushButton("Criar zona com a seleção")
+        self.botao_criar_zona.clicked.connect(self._criar_zona)
+        self.botao_apagar_zona = QPushButton("Apagar zona")
+        self.botao_apagar_zona.clicked.connect(self._apagar_zona)
+        dica = QLabel("Arraste sobre os painéis para selecionar; clique numa zona para editá-la.")
+        dica.setStyleSheet("color: gray")
+        linha = QHBoxLayout()
+        linha.addWidget(dica)
+        linha.addStretch()
+        linha.addWidget(self.botao_criar_zona)
+        linha.addWidget(self.botao_apagar_zona)
+        centro = QVBoxLayout()
+        centro.addWidget(self.editor, 1)
+        centro.addLayout(linha)
+
+        self.form = FormZona(self.editor.update)
+        self.form.setMinimumWidth(460)
+
+        pagina = QWidget()
+        caixa = QHBoxLayout(pagina)
+        caixa.addLayout(esquerda, 0)
+        caixa.addLayout(centro, 1)
+        caixa.addWidget(self.form, 0)
+        return pagina
+
+    def _layout_atual(self) -> Layout | None:
+        linha = self.lista.currentRow()
+        return self.config.layouts[linha] if 0 <= linha < len(self.config.layouts) else None
+
+    def _recarregar_layouts(self, escolher: str | None = None) -> None:
+        atual = escolher or (self._layout_atual().nome if self._layout_atual() else self.config.layout_ativo)
+        self.lista.blockSignals(True)
+        self.lista.clear()
+        for layout in self.config.layouts:
+            marca = "★ " if layout.nome == self.config.layout_ativo else "   "
+            QListWidgetItem(marca + layout.nome, self.lista)
+        self.lista.blockSignals(False)
+        nomes = [l.nome for l in self.config.layouts]
+        self.lista.setCurrentRow(nomes.index(atual) if atual in nomes else (0 if nomes else -1))
+        self._layout_escolhido()
+
+    def _layout_escolhido(self, *_):
+        self.editor.zona_destacada = None
+        self.editor.definir(self.config.parede, self._layout_atual())
+        self.form.mostrar(None)
+
+    def _pedir_nome(self, titulo: str, inicial: str = "") -> str | None:
+        nome, ok = QInputDialog.getText(self, TITULO, titulo, text=inicial)
+        nome = nome.strip()
+        if not ok or not nome:
+            return None
+        if nome in [l.nome for l in self.config.layouts] and nome != inicial:
+            QMessageBox.warning(self, TITULO, "Já existe um layout com esse nome.")
+            return None
+        return nome
+
+    def _novo_layout(self) -> None:
+        nome = self._pedir_nome("Nome do novo layout:")
+        if nome:
+            self.config.layouts.append(Layout(nome, []))
+            self._recarregar_layouts(nome)
+
+    def _duplicar_layout(self) -> None:
+        base = self._layout_atual()
+        if base is None:
+            return
+        nome = self._pedir_nome("Nome da cópia:", base.nome + " (cópia)")
+        if nome:
+            copia = copy.deepcopy(base)
+            copia.nome = nome
+            for zona in copia.zonas:
+                zona.id = novo_id()
+            self.config.layouts.append(copia)
+            self._recarregar_layouts(nome)
+
+    def _renomear_layout(self) -> None:
+        layout = self._layout_atual()
+        if layout is None:
+            return
+        nome = self._pedir_nome("Novo nome:", layout.nome)
+        if nome and nome != layout.nome:
+            if self.config.layout_ativo == layout.nome:
+                self.config.layout_ativo = nome
+            layout.nome = nome
+            self._recarregar_layouts(nome)
+
+    def _apagar_layout(self) -> None:
+        layout = self._layout_atual()
+        if layout is None:
+            return
+        if layout.nome == self.config.layout_ativo:
+            QMessageBox.information(self, TITULO, "Não dá para apagar o layout ativo. Ative outro antes.")
+            return
+        if QMessageBox.question(self, TITULO, f"Apagar o layout {layout.nome}?") == QMessageBox.StandardButton.Yes:
+            self.config.layouts.remove(layout)
+            self._recarregar_layouts()
+
+    def _ativar_layout(self) -> None:
+        layout = self._layout_atual()
+        if layout is not None:
+            self.config.layout_ativo = layout.nome
+            self._recarregar_layouts(layout.nome)
+
+    def _selecao_mudou(self, paineis: list) -> None:
+        self.editor.zona_destacada = None
+        self.form.mostrar(None)
+        self.botao_criar_zona.setEnabled(bool(paineis))
+
+    def _zona_clicada(self, zona_id: str) -> None:
+        layout = self._layout_atual()
+        zona = next((z for z in layout.zonas if z.id == zona_id), None) if layout else None
+        self.form.mostrar(zona)
+
+    def _criar_zona(self) -> None:
+        layout = self._layout_atual()
+        paineis = list(self.editor.selecao)
+        if layout is None or not paineis:
+            return
+        erro = validar_zona(self.config.parede, paineis)
+        ocupados = [n for n in paineis if zona_do_painel(layout, n)]
+        if not erro and ocupados:
+            erro = f"O painel {ocupados[0]} já está em outra zona."
+        if erro:
+            QMessageBox.warning(self, TITULO, erro)
+            return
+        zona = Zona(novo_id(), proximo_nome_zona(layout), sorted(paineis))
+        layout.zonas.append(zona)
+        self.editor.selecao = []
+        self.editor.zona_destacada = zona.id
+        self.editor.update()
+        self.form.mostrar(zona)
+
+    def _apagar_zona(self) -> None:
+        layout = self._layout_atual()
+        zona = self.form.zona
+        if layout is None or zona is None:
+            QMessageBox.information(self, TITULO, "Clique numa zona para escolhê-la.")
+            return
+        if QMessageBox.question(self, TITULO, f"Apagar a zona {zona.nome}?") == QMessageBox.StandardButton.Yes:
+            layout.zonas.remove(zona)
+            self.form.mostrar(None)
+            self.editor.update()
+
+    # ---------- aba Parede ----------
+
+    def _aba_parede(self) -> QWidget:
+        self.aviso_parede = QLabel()
+        self.aviso_parede.setWordWrap(True)
+        self.tabela = QTableWidget(0, 5)
+        self.tabela.setHorizontalHeaderLabels(["Tela", "Posição e tamanho (pixels)", "Linhas", "Colunas", "Números dos painéis"])
+        self.tabela.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.tabela.itemChanged.connect(self._tabela_mudou)
+        usar = QPushButton("Usar as telas detectadas agora")
+        usar.clicked.connect(self._usar_monitores_atuais)
+        padrao = QPushButton("Numeração padrão")
+        padrao.clicked.connect(self._numeracao_padrao)
+        linha = QHBoxLayout()
+        linha.addWidget(usar)
+        linha.addWidget(padrao)
+        linha.addStretch()
+        explica = QLabel(
+            "Cada tela do Windows é dividida em linhas × colunas de painéis. Os números devem seguir a ordem "
+            "da parede física, da esquerda para a direita e de cima para baixo dentro de cada tela."
+        )
+        explica.setWordWrap(True)
+        pagina = QWidget()
+        caixa = QVBoxLayout(pagina)
+        caixa.addWidget(self.aviso_parede)
+        caixa.addWidget(explica)
+        caixa.addWidget(self.tabela)
+        caixa.addLayout(linha)
+        return pagina
+
+    def _recarregar_parede(self) -> None:
+        atuais = monitores.listar()
+        if parede_confere(self.config.parede, atuais):
+            self.aviso_parede.setText(f"As telas detectadas batem com a configuração ({len(atuais)} tela(s)).")
+            self.aviso_parede.setStyleSheet("color: #2e7d32")
+        else:
+            detectadas = "; ".join(f"{m.largura}×{m.altura} em ({m.x}, {m.y})" for m in atuais)
+            self.aviso_parede.setText(
+                "Atenção: as telas detectadas agora não batem com a configuração. Enquanto for assim o vigia "
+                f"fica parado. Detectadas: {detectadas}"
+            )
+            self.aviso_parede.setStyleSheet("color: #c62828; font-weight: bold")
+        self.tabela.blockSignals(True)
+        self.tabela.setRowCount(len(self.config.parede))
+        for i, m in enumerate(self.config.parede):
+            r = m.retangulo
+            valores = [f"Tela {i + 1}", f"{r.largura}×{r.altura} em ({r.x}, {r.y})", str(m.linhas), str(m.colunas),
+                       ", ".join(map(str, m.numeros))]
+            for coluna, valor in enumerate(valores):
+                item = QTableWidgetItem(valor)
+                if coluna < 2:
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                self.tabela.setItem(i, coluna, item)
+        self.tabela.blockSignals(False)
+        self.editor.definir(self.config.parede, self._layout_atual())
+
+    def _tabela_mudou(self, item: QTableWidgetItem) -> None:
+        m = self.config.parede[item.row()]
+        try:
+            if item.column() == 2:
+                m.linhas = max(1, int(item.text()))
+            elif item.column() == 3:
+                m.colunas = max(1, int(item.text()))
+            elif item.column() == 4:
+                m.numeros = [int(p) for p in item.text().replace(";", ",").split(",") if p.strip()]
+        except ValueError:
+            QMessageBox.warning(self, TITULO, "Use só números.")
+        self._recarregar_parede()
+
+    def _usar_monitores_atuais(self) -> None:
+        linhas = self.config.parede[0].linhas if self.config.parede else 2
+        colunas = self.config.parede[0].colunas if self.config.parede else 2
+        self.config.parede = parede_padrao(monitores.listar(), linhas, colunas)
+        self._recarregar_parede()
+
+    def _numeracao_padrao(self) -> None:
+        if not self.config.parede:
+            return
+        nova = parede_padrao([m.retangulo for m in self.config.parede], self.config.parede[0].linhas, self.config.parede[0].colunas)
+        self.config.parede = nova
+        self._recarregar_parede()
+
+    # ---------- aba Ajustes ----------
+
+    def _aba_ajustes(self) -> QWidget:
+        a = self.config.ajustes
+
+        def numero(valor, minimo, maximo, sufixo):
+            s = QSpinBox()
+            s.setRange(minimo, maximo)
+            s.setValue(valor)
+            s.setSuffix(sufixo)
+            return s
+
+        self.campo_intervalo = numero(a.intervalo_vigia_s, 1, 600, " s")
+        self.campo_travada = numero(a.tempo_travada_s, 10, 3600, " s")
+        self.campo_recuo = numero(a.recuo_s, 0, 3600, " s")
+        self.campo_manutencao = numero(a.manutencao_min, 1, 600, " min")
+        self.campo_abertura = numero(a.timeout_abertura_s, 10, 600, " s")
+        self.campo_navegador = QLineEdit(a.caminho_navegador)
+        procurar = QPushButton("Procurar…")
+        procurar.clicked.connect(self._procurar_navegador)
+        linha_nav = QHBoxLayout()
+        linha_nav.addWidget(self.campo_navegador)
+        linha_nav.addWidget(procurar)
+
+        self.iniciar_windows = QCheckBox("Iniciar o TelaTorre junto com o Windows")
+        self.iniciar_windows.setChecked(inicializacao.instalado())
+        self.iniciar_windows.toggled.connect(self._alternar_inicializacao)
+        trocar_senha = QPushButton("Trocar senha…")
+        trocar_senha.clicked.connect(self._trocar_senha)
+
+        pagina = QWidget()
+        f = QFormLayout(pagina)
+        f.addRow("Conferir as janelas a cada:", self.campo_intervalo)
+        f.addRow("Fechar e reabrir se travada por:", self.campo_travada)
+        f.addRow("Depois que alguém mover uma janela, esperar:", self.campo_recuo)
+        f.addRow("Modo manutenção dura:", self.campo_manutencao)
+        f.addRow("Tempo para um site/programa abrir:", self.campo_abertura)
+        f.addRow("Navegador:", linha_nav)
+        f.addRow(self.iniciar_windows)
+        f.addRow(trocar_senha)
+        return pagina
+
+    def _procurar_navegador(self) -> None:
+        caminho, _ = QFileDialog.getOpenFileName(self, "Navegador", "", "Programas (*.exe)")
+        if caminho:
+            self.campo_navegador.setText(str(Path(caminho)))
+
+    def _alternar_inicializacao(self, ligado: bool) -> None:
+        if ligado:
+            inicializacao.instalar()
+        else:
+            inicializacao.desinstalar()
+
+    def _trocar_senha(self) -> None:
+        if criar_senha(self.config, lambda c: None, self, "Nova senha:"):
+            QMessageBox.information(self, TITULO, "Senha trocada. Ela vale depois de Salvar.")
+
+    def _ler_ajustes(self) -> None:
+        a = self.config.ajustes
+        a.intervalo_vigia_s = self.campo_intervalo.value()
+        a.tempo_travada_s = self.campo_travada.value()
+        a.recuo_s = self.campo_recuo.value()
+        a.manutencao_min = self.campo_manutencao.value()
+        a.timeout_abertura_s = self.campo_abertura.value()
+        a.caminho_navegador = self.campo_navegador.text().strip()
+
+    # ---------- rodapé ----------
+
+    def _atualizar_botao_manutencao(self) -> None:
+        ligado = self.controlador.vigia.manutencao_ate is not None
+        self.botao_manutencao.setText("Sair do modo manutenção" if ligado else "Entrar em modo manutenção")
+
+    def _alternar_manutencao(self) -> None:
+        self.controlador.alternar_manutencao(pedir=False)
+        self._atualizar_botao_manutencao()
+
+    def _salvar(self) -> None:
+        self.form._gravar()
+        self._ler_ajustes()
+        erros = validar_config(self.config)
+        if erros:
+            QMessageBox.warning(self, TITULO, "Corrija antes de salvar:\n\n• " + "\n• ".join(erros))
+            return
+        self.controlador.aplicar_config(self.config)
+        self.accept()

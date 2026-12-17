@@ -1,0 +1,99 @@
+# TelaTorre
+
+Gerencia as janelas da parede de painéis da torre de controle. Você define **o que roda em cada região da
+parede** e o TelaTorre abre tudo, põe cada janela no lugar e **mantém assim sozinho**: reabre o que fechou
+ou travou e devolve ao lugar o que saiu.
+
+A parede tem 8 painéis Full HD (2 filas de 4). Para o Windows são 2 telas de 3840×2160, cada uma com 4
+painéis (2×2):
+
+```
+        Tela 1                        Tela 2
+   ┌─────────┬─────────┐   ┌─────────┬─────────┐
+   │    1    │    2    │   │    3    │    4    │
+   ├─────────┼─────────┤   ├─────────┼─────────┤
+   │    5    │    6    │   │    7    │    8    │
+   └─────────┴─────────┘   └─────────┴─────────┘
+```
+
+## Instalar na máquina da torre
+
+1. Crie a pasta `C:\TelaTorre` e copie para ela o `TelaTorre.exe`.
+2. Abra um PowerShell nessa pasta e rode `.\TelaTorre.exe instalar`. Assim ele sobe sozinho quando o usuário
+   entra no Windows. (`.\TelaTorre.exe desinstalar` desfaz.)
+3. Dê dois cliques no `TelaTorre.exe`. Aparece um ícone com 8 quadradinhos perto do relógio.
+4. Clique com o botão direito no ícone > **Configurar…**. Na primeira vez ele pede para **criar a senha**.
+5. Na aba **Parede**, confira se aparecem as duas telas de 3840×2160 e a numeração 1, 2, 5, 6 / 3, 4, 7, 8.
+   Se a Tela 1 do Windows não for a metade esquerda da parede, troque os números.
+6. Na aba **Layouts**, o layout "Operação padrão" já vem com as zonas A (painel 1), B (5), C (2+6), D (3+7)
+   e E (4+8). Clique em cada zona e escolha o conteúdo:
+   - **Site:** o endereço. O perfil (onde ficam os logins salvos) é preenchido sozinho.
+   - **Programa:** o executável (para o programa Python, o `python.exe` ou `pythonw.exe`), os argumentos (o
+     caminho do `.py`, entre aspas se tiver espaço), a pasta de trabalho e, se precisar, um trecho do título
+     da janela para reconhecê-la.
+7. Clique **Salvar**. As janelas abrem e vão para o lugar.
+
+Na primeira vez, **feche os sites que estavam abertos à mão**: o TelaTorre só cuida das janelas que ele mesmo
+abre (os sites) ou do programa configurado.
+
+Os sites abrem no Edge sem abas e sem barra de endereço. Na primeira abertura de cada site faça o login
+nele; o login fica guardado para as próximas vezes.
+
+## Uso no dia a dia
+
+Menu do ícone (botão direito):
+
+| Item | O que faz | Senha |
+|------|-----------|-------|
+| Arrumar tudo agora | reabre o que falta e põe tudo no lugar na hora | não |
+| Configurar… | abre a configuração (o vigia fica parado enquanto ela está aberta) | sim |
+| Trocar layout | ativa outro layout; janelas que não fazem parte dele são fechadas | sim |
+| Modo manutenção | para o vigia por 15 minutos para alguém mexer nas janelas | sim |
+| Sair | fecha o TelaTorre (as janelas continuam abertas) | sim |
+
+A cor do ícone mostra o estado: **verde** vigiando; **amarelo** em manutenção ou configuração aberta;
+**vermelho** as telas não batem com a configuração (parede desligada ou resolução diferente). No vermelho o
+TelaTorre não mexe em nada e volta sozinho quando as telas voltarem.
+
+O que o vigia faz a cada 5 segundos:
+- janela fechou → reabre;
+- janela fora do lugar ou minimizada → devolve;
+- janela "não respondendo" por 60 segundos → fecha e reabre;
+- se alguém arrastar uma janela com o mouse, ele espera 2 minutos antes de devolvê-la;
+- programa que fecha logo depois de abrir → espera cada vez mais entre tentativas (até 5 minutos).
+
+Os tempos podem ser mudados em Configurar > **Ajustes**.
+
+## Esqueci a senha
+
+No PowerShell, na pasta do TelaTorre: `.\TelaTorre.exe redefinir-senha`. A próxima abertura da
+configuração pede uma senha nova.
+
+## Arquivos
+
+Tudo fica em `C:\TelaTorre\dados\`:
+- `config.json`: layouts, parede e ajustes (com a senha só em forma de hash);
+- `estado.json`: quais janelas o TelaTorre está cuidando;
+- `perfis\`: logins salvos dos sites (uma pasta por site);
+- `logs\telatorre.log`: o que foi aberto, reaberto e reposicionado e os erros (guarda 7 dias).
+
+Se o `config.json` estragar, o TelaTorre sobe com a configuração inicial e guarda o arquivo estragado como
+`config.json.corrompido-<data>`.
+
+## Limitações
+
+- Programas abertos **como administrador** não podem ser movidos pelo TelaTorre, que roda como usuário comum.
+- Uma zona fica dentro de uma tela só (não junta painéis da Tela 1 com a Tela 2) e usa painéis inteiros.
+- Se o programa Python for de **console** (janela preta), a janela pode não ser reconhecida pelo nome do
+  processo; nesse caso use o campo "Título contém" e confira no log.
+
+## Para desenvolver
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pytest              # testes (inclui os que abrem o Bloco de Notas)
+.venv\Scripts\python -m pytest -m "not windows"   # só os testes sem janelas reais
+.venv\Scripts\python -m telatorre.app       # roda usando a pasta dados-dev
+powershell -ExecutionPolicy Bypass -File scripts\gerar_exe.ps1   # gera dist\TelaTorre.exe
+```
