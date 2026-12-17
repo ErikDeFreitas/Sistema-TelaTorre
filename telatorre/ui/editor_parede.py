@@ -2,31 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 from tcm_ui.themes import tema
 
-from telatorre.modelo import Layout, MonitorParede, Programa, Retangulo, Site, Zona
-from telatorre.parede import localizar_painel, retangulo_da_zona
+from telatorre.modelo import Layout, Midia, MonitorParede, Programa, Retangulo, Site, Zona
+from telatorre.parede import paineis_entre, retangulo_da_zona, retangulo_painel
 
 # cores das zonas: tons 600 da mesma família da identidade TCM (azul #2563EB, verde #16A34A...)
 CORES = ["#2563EB", "#16A34A", "#D97706", "#7C3AED", "#0891B2", "#DB2777", "#65A30D", "#475569"]
-
-
-def paineis_entre(parede: list[MonitorParede], a: int, b: int) -> list[int]:
-    ma, la, ca = localizar_painel(parede, a)
-    mb, lb, cb = localizar_painel(parede, b)
-    if ma != mb:
-        return []
-    monitor = parede[ma]
-    return sorted(
-        monitor.numeros[l * monitor.colunas + c]
-        for l in range(min(la, lb), max(la, lb) + 1)
-        for c in range(min(ca, cb), max(ca, cb) + 1)
-    )
 
 
 def zona_do_painel(layout: Layout, numero: int) -> Zona | None:
@@ -56,6 +43,8 @@ def resumo_conteudo(zona: Zona) -> str:
         return c.perfil or c.url
     if isinstance(c, Programa):
         return Path(c.executavel).name or "programa"
+    if isinstance(c, Midia):
+        return PureWindowsPath(c.arquivo).name or ("vídeo" if c.tipo == "video" else "imagem")
     return "(vazia)"
 
 
@@ -103,7 +92,7 @@ class EditorParede(QWidget):
     def _painel_em(self, ponto: QPointF) -> int | None:
         for monitor in self.parede:
             for n in monitor.numeros:
-                if self._para_tela(retangulo_da_zona(self.parede, [n])).contains(ponto):
+                if self._para_tela(retangulo_painel(self.parede, n)).contains(ponto):
                     return n
         return None
 
@@ -126,10 +115,11 @@ class EditorParede(QWidget):
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawRoundedRect(self._para_tela(monitor.retangulo), 8, 8)
             for n in monitor.numeros:
-                ret = self._para_tela(retangulo_da_zona(self.parede, [n])).adjusted(4, 4, -4, -4)
+                ret = self._para_tela(retangulo_painel(self.parede, n)).adjusted(4, 4, -4, -4)
                 p.setPen(QPen(QColor(c["borda"]), 1, Qt.PenStyle.DashLine))
                 p.setBrush(QColor(c["cartao"]))
                 p.drawRoundedRect(ret, 6, 6)
+        textos: list[QRectF] = []  # onde ficaram nome e resumo das zonas
         if self.layout_atual:
             for i, zona in enumerate(self.layout_atual.zonas):
                 try:
@@ -146,22 +136,26 @@ class EditorParede(QWidget):
                 fonte.setBold(True)
                 fonte.setPixelSize(18)
                 p.setFont(fonte)
-                p.drawText(ret.adjusted(0, -12, 0, -12), Qt.AlignmentFlag.AlignCenter, zona.nome)
+                textos.append(p.drawText(ret.adjusted(0, -12, 0, -12), Qt.AlignmentFlag.AlignCenter, zona.nome))
                 fonte.setBold(False)
                 fonte.setPixelSize(12)
                 p.setFont(fonte)
-                p.drawText(ret.adjusted(8, 22, -8, 22), Qt.AlignmentFlag.AlignCenter, resumo_conteudo(zona))
+                textos.append(p.drawText(ret.adjusted(8, 22, -8, 22), Qt.AlignmentFlag.AlignCenter,
+                                         resumo_conteudo(zona)))
         # números dos painéis por cima de tudo, para continuarem legíveis dentro das zonas
         fonte.setBold(True)
         fonte.setPixelSize(12)
         p.setFont(fonte)
         for monitor in self.parede:
             for n in monitor.numeros:
-                ret = self._para_tela(retangulo_da_zona(self.parede, [n])).adjusted(14, 12, 0, 0)
+                ret = self._para_tela(retangulo_painel(self.parede, n)).adjusted(14, 12, 0, 0)
                 em_zona = self.layout_atual is not None and zona_do_painel(self.layout_atual, n) is not None
                 cor = QColor(c["branco"] if em_zona else c["texto_suave"])
                 cor.setAlpha(190 if em_zona else 255)
                 p.setPen(cor)
+                caixa = p.boundingRect(ret, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, str(n))
+                if any(caixa.adjusted(-4, -4, 4, 4).intersects(t) for t in textos):
+                    continue  # num mosaico o canto de um painel pode cair bem no nome da zona
                 p.drawText(ret, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, str(n))
         if self.selecao:
             try:

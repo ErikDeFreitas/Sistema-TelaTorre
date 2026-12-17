@@ -192,3 +192,29 @@ def test_encerrar_arvore_quando_processo_some_no_meio(monkeypatch):
 
     monkeypatch.setattr(processos.psutil, "Process", Some)
     processos.encerrar_arvore(123)  # não pode lançar
+
+
+def test_midia_abre_como_site_com_sua_pagina(sistema, monkeypatch, tmp_path):
+    from telatorre import midia
+    from telatorre.modelo import Midia
+
+    monkeypatch.setenv("TELATORRE_DADOS", str(tmp_path))
+    pastas = []
+    monkeypatch.setattr(sistema_windows.processos, "pids_do_perfil", lambda pasta, processos=None: pastas.append(pasta) or {6})
+    chamado = {}
+
+    def abrir_site(site, navegador, perfis, destino, extras=()):
+        chamado.update(site=site, extras=tuple(extras))
+        return 42
+
+    monkeypatch.setattr(sistema_windows.processos, "abrir_site", abrir_site)
+    v = Midia("video", r"C:\v\a.mp4")
+    assert sistema.abrir(v, Retangulo(0, 0, 10, 10)) == 42
+    assert chamado["site"].perfil == midia.perfil_midia(v)
+    assert chamado["site"].url.startswith("file:///")
+    assert (tmp_path / "midia" / f"{midia.perfil_midia(v)}.html").is_file()
+    assert chamado["extras"] == midia.ARGUMENTOS_EDGE
+
+    monkeypatch.setattr(sistema_windows.janelas, "listar", lambda pids=None: [_janela(10, 6)])
+    assert sistema.encontrar_janela(v, set()) == 10
+    assert pastas[-1].name == midia.perfil_midia(v)

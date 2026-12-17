@@ -2,7 +2,7 @@
 from PyInstaller.utils.hooks import collect_data_files
 from PyInstaller.utils.hooks import collect_submodules
 
-datas = []
+datas = [('telatorre/recursos/telatorre.ico', 'telatorre/recursos')]
 hiddenimports = []
 datas += collect_data_files('tcm_ui')
 hiddenimports += collect_submodules('telatorre')
@@ -42,4 +42,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=['telatorre/recursos/telatorre.ico'],
 )

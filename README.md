@@ -31,6 +31,11 @@ painéis (2×2):
    - **Programa:** o executável (para o programa Python, o `python.exe` ou `pythonw.exe`), os argumentos (o
      caminho do `.py`, entre aspas se tiver espaço), a pasta de trabalho e, se precisar, um trecho do título
      da janela para reconhecê-la.
+   - **Imagem** ou **Vídeo:** o arquivo (no PC ou numa pasta da rede) e o ajuste: *Encaixar* (inteiro, com
+     faixas pretas) ou *Preencher* (ocupa tudo e corta as sobras). No vídeo: repetir sem parar, mostrar os
+     controles (pausar, voltar, volume) e com som (vem desligado). Formatos: JPG, PNG, GIF, WEBP, BMP; MP4, WEBM.
+     O TelaTorre mostra o arquivo numa janela do Edge e a vigia como um site; se o arquivo sumir, a zona avisa e
+     tenta de novo a cada 30 segundos.
 7. Clique **Salvar**. As janelas abrem e vão para o lugar.
 
 Na primeira vez, **feche os sites que estavam abertos à mão**: o TelaTorre só cuida das janelas que ele mesmo
@@ -91,7 +96,8 @@ configuração pede uma senha nova.
 Tudo fica em `C:\TelaTorre\dados\`:
 - `config.json`: layouts, parede e ajustes (com a senha só em forma de hash);
 - `estado.json`: quais janelas o TelaTorre está cuidando;
-- `perfis\`: logins salvos dos sites (uma pasta por site);
+- `perfis\`: logins salvos dos sites (uma pasta por site) e os perfis das imagens e vídeos;
+- `midia\`: as páginas que mostram as imagens e os vídeos das zonas;
 - `logs\telatorre.log`: o que foi aberto, reaberto e reposicionado e os erros (guarda 7 dias).
 
 Se o `config.json` estragar, o TelaTorre sobe com a configuração inicial e guarda o arquivo estragado como
@@ -100,7 +106,7 @@ Se o `config.json` estragar, o TelaTorre sobe com a configuração inicial e gua
 ## Limitações
 
 - Programas abertos **como administrador** não podem ser movidos pelo TelaTorre, que roda como usuário comum.
-- Uma zona fica dentro de uma tela só (não junta painéis da Tela 1 com a Tela 2) e usa painéis inteiros.
+- Uma zona usa painéis inteiros que formem um retângulo. Ela pode juntar painéis das duas telas (ex.: 2, 3, 6 e 7 num mosaico só).
 - Se o programa Python for de **console** (janela preta), a janela pode não ser reconhecida pelo nome do
   processo; nesse caso use o campo "Título contém" e confira no log.
 

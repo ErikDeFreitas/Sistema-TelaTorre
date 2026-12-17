@@ -30,6 +30,11 @@ def pasta_perfis() -> Path:
     return pasta
 
 
+def pasta_midia() -> Path:
+    """Páginas locais que mostram as imagens e os vídeos das zonas."""
+    return pasta_dados() / "midia"
+
+
 def pasta_logs() -> Path:
     pasta = pasta_dados() / "logs"
     pasta.mkdir(parents=True, exist_ok=True)

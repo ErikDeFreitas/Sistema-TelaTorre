@@ -40,7 +40,19 @@ class Programa:
     titulo_contem: str
 
 
-Conteudo = Site | Programa | None
+@dataclass
+class Midia:
+    """Imagem ou vídeo do disco ou da rede, mostrado numa janela do Edge (veja telatorre/midia.py)."""
+
+    tipo: str  # "imagem" ou "video"
+    arquivo: str
+    ajuste: str = "encaixar"  # "encaixar" mostra inteiro; "preencher" ocupa tudo e corta as sobras
+    repetir: bool = True
+    controles: bool = True
+    som: bool = False
+
+
+Conteudo = Site | Programa | Midia | None
 
 
 @dataclass
@@ -105,11 +117,17 @@ def chave_conteudo(c: Conteudo) -> tuple | None:
         return ("site", c.url, c.perfil)
     if isinstance(c, Programa):
         return ("programa", c.executavel, tuple(c.argumentos))
+    if isinstance(c, Midia):
+        return ("midia", c.tipo, c.arquivo, c.ajuste, c.repetir, c.controles, c.som)
     return None
 
 
-def grupo_janelas(c: Site | Programa) -> tuple:
+def grupo_janelas(c: Site | Programa | Midia) -> tuple:
     """Conteúdos do mesmo grupo têm janelas que o Windows não distingue pelo processo."""
+    if isinstance(c, Midia):
+        from telatorre.midia import perfil_midia
+
+        return ("perfil", perfil_midia(c))
     if isinstance(c, Site):
         return ("perfil", c.perfil.lower())
     return ("processo", (c.processo or Path(c.executavel).name).lower())
@@ -127,6 +145,9 @@ def _conteudo_para_dict(c: Conteudo) -> dict | None:
         return {"tipo": "site", **asdict(c)}
     if isinstance(c, Programa):
         return {"tipo": "programa", **asdict(c)}
+    if isinstance(c, Midia):
+        dados = asdict(c)
+        return {"tipo": "midia", "midia": dados.pop("tipo"), **dados}
     return None
 
 
@@ -137,6 +158,8 @@ def _conteudo_de_dict(d: dict | None) -> Conteudo:
         return Site(**_filtrar(Site, d))
     if d.get("tipo") == "programa":
         return Programa(**_filtrar(Programa, d))
+    if d.get("tipo") == "midia":
+        return Midia(**{**_filtrar(Midia, d), "tipo": d.get("midia", "imagem")})
     return None
 
 

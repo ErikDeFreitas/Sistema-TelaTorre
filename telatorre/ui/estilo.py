@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QWidget
 from tcm_ui.components import Botao, Campo, CampoSenha, CampoTexto, Modal
 from tcm_ui.themes import TAMANHOS, tema
 
 ORGANIZACAO = "TCM"
 APLICACAO = "TelaTorre"
+ICONE = Path(__file__).resolve().parent.parent / "recursos" / "telatorre.ico"  # gerado por scripts/gerar_icone.py
 
 # O tcm-ui não estiliza abas, listas e caixas de grupo, que a configuração usa; mesmos tokens do pacote.
 _EXTRA = """
@@ -41,6 +45,7 @@ def _aplicar(app: QApplication) -> None:
 def aplicar_tema(app: QApplication) -> None:
     """Chamado uma vez, ao abrir: lê o tema salvo e reaplica sozinho quando o usuário troca."""
     tema.configurar(ORGANIZACAO, APLICACAO)
+    app.setWindowIcon(QIcon(str(ICONE)))
     _aplicar(app)
     tema.mudou.connect(lambda *_: _aplicar(app))
 

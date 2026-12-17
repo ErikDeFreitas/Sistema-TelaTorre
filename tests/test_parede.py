@@ -49,12 +49,29 @@ def test_retangulo_divisao_com_resto():
 
 def test_validar_zona():
     parede = parede_padrao([MON1, MON2])
-    assert "uma tela só" in validar_zona(parede, [2, 3])
+    assert "retângulo" in validar_zona(parede, [2, 7])
     assert "retângulo" in validar_zona(parede, [1, 6])
     assert "não existe" in validar_zona(parede, [9])
     assert "pelo menos um" in validar_zona(parede, [])
     assert validar_zona(parede, [5, 1]) is None
     assert validar_zona(parede, [1, 2, 5, 6]) is None
+
+
+def test_zona_atravessa_as_duas_telas():
+    parede = parede_padrao([MON1, MON2])
+    assert validar_zona(parede, [2, 3, 6, 7]) is None
+    assert retangulo_da_zona(parede, [2, 3, 6, 7]) == Retangulo(1920, 0, 3840, 2160)
+    assert retangulo_da_zona(parede, [2, 3]) == Retangulo(1920, 0, 3840, 1080)
+    assert retangulo_da_zona(parede, [1, 2, 3, 4]) == Retangulo(0, 0, 7680, 1080)
+
+
+def test_zona_entre_telas_com_buraco_nao_vale():
+    longe = Retangulo(5000, 0, 3840, 2160)  # sobra um vão entre as telas
+    parede = parede_padrao([MON1, longe])
+    assert "retângulo" in validar_zona(parede, [2, 3])
+    desalinhada = Retangulo(3840, 500, 3840, 2160)
+    parede = parede_padrao([MON1, desalinhada])
+    assert "retângulo" in validar_zona(parede, [2, 3])
 
 
 def test_monitor_com_origem_negativa():

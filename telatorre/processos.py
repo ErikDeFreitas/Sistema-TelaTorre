@@ -15,7 +15,8 @@ from telatorre.modelo import Programa, Retangulo, Site
 NAVEGADORES = {"msedge.exe", "chrome.exe"}
 
 
-def argumentos_site(site: Site, navegador: str, pasta_perfis: Path, destino: Retangulo) -> list[str]:
+def argumentos_site(site: Site, navegador: str, pasta_perfis: Path, destino: Retangulo,
+                    extras: Iterable[str] = ()) -> list[str]:
     return [
         navegador,
         f"--app={site.url}",
@@ -25,6 +26,7 @@ def argumentos_site(site: Site, navegador: str, pasta_perfis: Path, destino: Ret
         "--new-window",
         f"--window-position={destino.x},{destino.y}",
         f"--window-size={destino.largura},{destino.altura}",
+        *extras,
     ]
 
 
@@ -58,8 +60,9 @@ def _popen(args: list[str], pasta: str | None, o_que: str) -> int:
         raise OSError(f"Pasta de trabalho não encontrada: {pasta}") from erro
 
 
-def abrir_site(site: Site, navegador: str, pasta_perfis: Path, destino: Retangulo) -> int:
-    return _popen(argumentos_site(site, navegador, pasta_perfis, destino), None, "Navegador")
+def abrir_site(site: Site, navegador: str, pasta_perfis: Path, destino: Retangulo,
+               extras: Iterable[str] = ()) -> int:
+    return _popen(argumentos_site(site, navegador, pasta_perfis, destino, extras), None, "Navegador")
 
 
 def abrir_programa(p: Programa) -> int:

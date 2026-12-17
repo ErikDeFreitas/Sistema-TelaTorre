@@ -5,6 +5,7 @@ from ctypes import wintypes
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 dwmapi = ctypes.WinDLL("dwmapi")
+gdi32 = ctypes.WinDLL("gdi32")
 
 LONG_PTR = ctypes.c_ssize_t
 
@@ -59,6 +60,12 @@ UnhookWinEvent = _decl(user32.UnhookWinEvent, wintypes.BOOL, wintypes.HANDLE)
 SetProcessDpiAwarenessContext = _decl(user32.SetProcessDpiAwarenessContext, wintypes.BOOL, ctypes.c_void_p)
 GetThreadDpiAwarenessContext = _decl(user32.GetThreadDpiAwarenessContext, ctypes.c_void_p)
 GetAwarenessFromDpiAwarenessContext = _decl(user32.GetAwarenessFromDpiAwarenessContext, ctypes.c_int, ctypes.c_void_p)
+FindWindowExW = _decl(user32.FindWindowExW, wintypes.HWND, wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR)
+SetWindowRgn = _decl(user32.SetWindowRgn, ctypes.c_int, wintypes.HWND, wintypes.HRGN, wintypes.BOOL)
+GetWindowRgn = _decl(user32.GetWindowRgn, ctypes.c_int, wintypes.HWND, wintypes.HRGN)
+CreateRectRgn = _decl(gdi32.CreateRectRgn, wintypes.HRGN, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int)
+GetRgnBox = _decl(gdi32.GetRgnBox, ctypes.c_int, wintypes.HRGN, ctypes.POINTER(wintypes.RECT))
+DeleteObject = _decl(gdi32.DeleteObject, wintypes.BOOL, wintypes.HGDIOBJ)
 DwmGetWindowAttribute = _decl(dwmapi.DwmGetWindowAttribute, ctypes.c_long, wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD)
 
 GW_OWNER = 4
@@ -79,6 +86,7 @@ WM_NULL = 0x0000
 SMTO_ABORTIFHUNG = 0x0002
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
 DWMWA_CLOAKED = 14
+REGION_ERROR = 0
 EVENT_SYSTEM_MOVESIZEEND = 0x000B
 WINEVENT_OUTOFCONTEXT = 0x0000
 WINEVENT_SKIPOWNPROCESS = 0x0002

@@ -45,7 +45,44 @@ def _ret_janela(hwnd: int) -> wintypes.RECT:
     return r
 
 
+# Janelas do Edge/Chrome desenham a própria barra de título (ícone, nome, minimizar, fechar) dentro da
+# janela: tirar a moldura do Windows não a tira. Nas zonas "sem bordas", o TelaTorre encaixa a área da
+# página (esta janela filha) na zona e recorta o resto da janela com SetWindowRgn.
+_CLASSE_PAGINA = "Chrome_RenderWidgetHostHWND"
+
+
+def _ret_pagina(hwnd: int) -> wintypes.RECT | None:
+    pagina = w.FindWindowExW(hwnd, None, _CLASSE_PAGINA, None)
+    return _ret_janela(pagina) if pagina else None
+
+
+def _sem_moldura(hwnd: int) -> bool:
+    return not w.GetWindowLongPtrW(hwnd, w.GWL_STYLE) & w.WS_CAPTION
+
+
+def _recorte_atual(hwnd: int) -> tuple[int, int, int, int] | None:
+    rgn = w.CreateRectRgn(0, 0, 0, 0)
+    try:
+        if w.GetWindowRgn(hwnd, rgn) == w.REGION_ERROR:
+            return None
+        caixa = wintypes.RECT()
+        w.GetRgnBox(rgn, ctypes.byref(caixa))
+        return caixa.left, caixa.top, caixa.right, caixa.bottom
+    finally:
+        w.DeleteObject(rgn)
+
+
+def _definir_recorte(hwnd: int, caixa: tuple[int, int, int, int] | None) -> None:
+    """Caixa em coordenadas da janela; None tira o recorte. O Windows passa a ser dono da região."""
+    w.SetWindowRgn(hwnd, w.CreateRectRgn(*caixa) if caixa else None, True)
+
+
 def _ret_visivel(hwnd: int) -> wintypes.RECT:
+    """A parte da janela que aparece na tela: para o Edge sem moldura, só a página."""
+    if _sem_moldura(hwnd):
+        pagina = _ret_pagina(hwnd)
+        if pagina is not None:
+            return pagina
     r = wintypes.RECT()
     if w.DwmGetWindowAttribute(hwnd, w.DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(r), ctypes.sizeof(r)) != 0:
         return _ret_janela(hwnd)
@@ -137,7 +174,20 @@ def posicionar(hwnd: int, destino: Retangulo, sem_bordas: bool, no_topo: bool) -
             destino.altura + topo + baixo,
             no_topo,
         )
+    _ajustar_recorte(hwnd, destino, sem_bordas)
     return True
+
+
+def _ajustar_recorte(hwnd: int, destino: Retangulo, sem_bordas: bool) -> None:
+    # recorta pela zona (não pela página): o Edge arredonda o tamanho da página e pode deixá-la 1 px
+    # menor; assim sobra 1 px da borda dele, e não uma fresta do que está atrás
+    caixa = None
+    if sem_bordas and _ret_pagina(hwnd) is not None:
+        jan = _ret_janela(hwnd)
+        x, y = destino.x - jan.left, destino.y - jan.top
+        caixa = (x, y, x + destino.largura, y + destino.altura)
+    if caixa != _recorte_atual(hwnd):
+        _definir_recorte(hwnd, caixa)
 
 
 def minimizar(hwnd: int) -> None:

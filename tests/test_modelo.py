@@ -5,6 +5,7 @@ from telatorre.modelo import (
     Ajustes,
     Config,
     Layout,
+    Midia,
     MonitorParede,
     Programa,
     Retangulo,
@@ -34,6 +35,8 @@ def _config():
                         no_topo=True,
                     ),
                     Zona("z3", "C", [2, 6]),
+                    Zona("z4", "D", [3], Midia("video", r"C:\v\a.mp4", "preencher", False, True, True)),
+                    Zona("z5", "E", [4], Midia("imagem", r"\\srv\f\b.png")),
                 ],
             )
         ],

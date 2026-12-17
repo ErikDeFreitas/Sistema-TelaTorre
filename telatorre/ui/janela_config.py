@@ -38,7 +38,8 @@ from tcm_ui.components import (
 from tcm_ui.themes import ESPACO
 
 from telatorre import VERSAO, inicializacao, monitores
-from telatorre.modelo import Config, Layout, MonitorParede, Programa, Site, Zona, perfil_padrao
+from telatorre.midia import EXTENSOES, formato_ok
+from telatorre.modelo import Config, Layout, Midia, MonitorParede, Programa, Site, Zona, perfil_padrao
 from telatorre.parede import conflitos, novo_id, parede_confere, parede_padrao, validar_zona
 from telatorre.ui.dialogo_senha import criar_senha
 from telatorre.ui.editor_parede import EditorParede, proximo_nome_zona, zona_do_painel
@@ -74,6 +75,13 @@ def validar_config(config: Config) -> list[str]:
                 erros.append(f"Layout {layout.nome}, zona {zona.nome}: {erro}")
             if isinstance(zona.conteudo, Site) and not zona.conteudo.url.strip():
                 erros.append(f"Layout {layout.nome}, zona {zona.nome}: falta o endereço do site.")
+            if isinstance(zona.conteudo, Midia):
+                qual = "do vídeo" if zona.conteudo.tipo == "video" else "da imagem"
+                if not zona.conteudo.arquivo.strip():
+                    erros.append(f"Layout {layout.nome}, zona {zona.nome}: falta o arquivo {qual}.")
+                elif not formato_ok(zona.conteudo):
+                    aceitos = ", ".join(sorted(e[1:].upper() for e in EXTENSOES[zona.conteudo.tipo]))
+                    erros.append(f"Layout {layout.nome}, zona {zona.nome}: formato {qual} não suportado (use {aceitos}).")
             if isinstance(zona.conteudo, Programa) and not zona.conteudo.executavel.strip():
                 erros.append(f"Layout {layout.nome}, zona {zona.nome}: falta o executável do programa.")
             if isinstance(zona.conteudo, Programa) and zona.conteudo.processo.lower().endswith((".bat", ".cmd")):
@@ -82,6 +90,19 @@ def validar_config(config: Config) -> list[str]:
                     f".bat abre (ex.: python.exe)."
                 )
     return erros
+
+
+TIPOS = ["Nada", "Site", "Programa", "Imagem", "Vídeo"]
+
+
+def _indice_tipo(c) -> int:
+    if isinstance(c, Site):
+        return 1
+    if isinstance(c, Programa):
+        return 2
+    if isinstance(c, Midia):
+        return 4 if c.tipo == "video" else 3
+    return 0
 
 
 def _formulario() -> QFormLayout:
@@ -103,7 +124,7 @@ class FormZona(Cartao):
         self._carregando = False
 
         self.nome = CampoTexto()
-        self.tipo = Selecao(["Nada", "Site", "Programa"])
+        self.tipo = Selecao(TIPOS)
         self.paineis = Texto("", "suave")
 
         self.url = CampoTexto("https://...")
@@ -128,6 +149,17 @@ class FormZona(Cartao):
         self.titulo = CampoTexto()
         self.titulo.setToolTip("Trecho do título da janela, para distinguir de outras do mesmo processo.")
 
+        self.arquivo = CampoTexto(r"ex.: C:\videos\abertura.mp4 ou \\servidor\pasta\foto.png")
+        botao_arquivo = Botao("Procurar…", "secundario")
+        botao_arquivo.clicked.connect(self._procurar_arquivo)
+        self.linha_arquivo = linha_arquivo = QHBoxLayout()
+        linha_arquivo.addWidget(self.arquivo)
+        linha_arquivo.addWidget(botao_arquivo)
+        self.ajuste = Selecao(["Encaixar (mostra inteiro, com faixas pretas)", "Preencher (ocupa tudo e corta as sobras)"])
+        self.repetir = CaixaSelecao("Repetir sem parar")
+        self.controles = CaixaSelecao("Mostrar controles (pausar, voltar, volume)")
+        self.som = CaixaSelecao("Com som")
+
         self.sem_bordas = CaixaSelecao("Sem barra de título e bordas")
         self.no_topo = CaixaSelecao("Sempre no topo")
 
@@ -147,14 +179,25 @@ class FormZona(Cartao):
         caixa.addRow("Pasta de trabalho:", linha_pasta)
         caixa.addRow("Nome do processo:", self.processo)
         caixa.addRow("Título contém:", self.titulo)
+        caixa.addRow("Arquivo:", linha_arquivo)
+        caixa.addRow("Ajuste:", self.ajuste)
+        caixa.addRow(self.repetir)
+        caixa.addRow(self.controles)
+        caixa.addRow(self.som)
         caixa.addRow(self.sem_bordas)
         caixa.addRow(self.no_topo)
-        # linhas de cada tipo (índice do Conteúdo): 0 Nada, 1 Site, 2 Programa
+        # linhas de cada tipo (índice em TIPOS)
+        midia = [linha_arquivo, self.ajuste]
         self._linhas_tipo = {0: [vazia], 1: [self.url, self.perfil],
-                             2: [linha_exe, self.argumentos, linha_pasta, self.processo, self.titulo]}
+                             2: [linha_exe, self.argumentos, linha_pasta, self.processo, self.titulo],
+                             3: midia, 4: [*midia, self.repetir, self.controles, self.som]}
 
-        for campo in (self.nome, self.url, self.perfil, self.executavel, self.argumentos, self.pasta, self.processo, self.titulo):
+        for campo in (self.nome, self.url, self.perfil, self.executavel, self.argumentos, self.pasta, self.processo,
+                      self.titulo, self.arquivo):
             campo.editingFinished.connect(self._gravar)
+        self.ajuste.currentIndexChanged.connect(self._gravar)
+        for caixa_marcar in (self.repetir, self.controles, self.som):
+            caixa_marcar.toggled.connect(self._gravar)
         self.url.editingFinished.connect(self._sugerir_perfil)
         self.executavel.editingFinished.connect(self._sugerir_processo)
         self.tipo.currentIndexChanged.connect(self._tipo_mudou)
@@ -167,8 +210,14 @@ class FormZona(Cartao):
         self._carregando = True
         self.zona = zona
         self.setEnabled(zona is not None)
-        for campo in (self.nome, self.url, self.perfil, self.executavel, self.argumentos, self.pasta, self.processo, self.titulo):
+        for campo in (self.nome, self.url, self.perfil, self.executavel, self.argumentos, self.pasta, self.processo,
+                      self.titulo, self.arquivo):
             campo.clear()
+        padrao = Midia("video", "")
+        self.ajuste.setCurrentIndex(0)
+        self.repetir.setChecked(padrao.repetir)
+        self.controles.setChecked(padrao.controles)
+        self.som.setChecked(padrao.som)
         if zona is not None:
             self.nome.setText(zona.nome)
             self.paineis.setText(", ".join(map(str, sorted(zona.paineis))))
@@ -182,7 +231,13 @@ class FormZona(Cartao):
                 self.pasta.setText(c.pasta)
                 self.processo.setText(c.processo)
                 self.titulo.setText(c.titulo_contem)
-            indice = 1 if isinstance(c, Site) else 2 if isinstance(c, Programa) else 0
+            elif isinstance(c, Midia):
+                self.arquivo.setText(c.arquivo)
+                self.ajuste.setCurrentIndex(1 if c.ajuste == "preencher" else 0)
+                self.repetir.setChecked(c.repetir)
+                self.controles.setChecked(c.controles)
+                self.som.setChecked(c.som)
+            indice = _indice_tipo(c)
             self.tipo.setCurrentIndex(indice)
             self._mostrar_pagina(indice)
             self.sem_bordas.setChecked(zona.sem_bordas)
@@ -192,9 +247,10 @@ class FormZona(Cartao):
         self._carregando = False
 
     def _mostrar_pagina(self, indice: int) -> None:
-        for tipo, campos in self._linhas_tipo.items():
+        visiveis = {id(c) for c in self._linhas_tipo.get(indice, [])}
+        for campos in self._linhas_tipo.values():
             for campo in campos:
-                self.caixa.setRowVisible(campo, tipo == indice)
+                self.caixa.setRowVisible(campo, id(campo) in visiveis)
 
     def _tipo_mudou(self, indice: int) -> None:
         self._mostrar_pagina(indice)
@@ -215,6 +271,15 @@ class FormZona(Cartao):
         if caminho:
             self.executavel.setText(str(Path(caminho)))
             self._sugerir_processo()
+            self._gravar()
+
+    def _procurar_arquivo(self) -> None:
+        tipo = "video" if self.tipo.currentIndex() == 4 else "imagem"
+        filtro = " ".join(f"*{e}" for e in sorted(EXTENSOES[tipo]))
+        nome = "Vídeos" if tipo == "video" else "Imagens"
+        caminho, _ = QFileDialog.getOpenFileName(self, nome, "", f"{nome} ({filtro});;Todos (*.*)")
+        if caminho:
+            self.arquivo.setText(str(Path(caminho)))
             self._gravar()
 
     def _procurar_pasta(self) -> None:
@@ -244,6 +309,15 @@ class FormZona(Cartao):
                 self.pasta.text().strip(),
                 self.processo.text().strip() or Path(exe).name,
                 self.titulo.text().strip(),
+            )
+        elif tipo in (3, 4):
+            z.conteudo = Midia(
+                "video" if tipo == 4 else "imagem",
+                self.arquivo.text().strip().strip('"'),
+                "preencher" if self.ajuste.currentIndex() == 1 else "encaixar",
+                self.repetir.isChecked(),
+                self.controles.isChecked(),
+                self.som.isChecked(),
             )
         else:
             z.conteudo = None
