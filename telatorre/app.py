@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 
 from telatorre import caminhos, inicializacao
+from telatorre.atualizador import ARG_APOS_ATUALIZAR
 from telatorre.modelo import carregar_config, salvar_config
 
 USO = """Uso: TelaTorre.exe [comando]
@@ -36,10 +37,10 @@ def _redefinir_senha() -> int:
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
-        from telatorre.ui.aplicacao import executar
+    if not argv or argv[0] == ARG_APOS_ATUALIZAR:
+        from telatorre.ui import aplicacao
 
-        return executar()
+        return aplicacao.executar(apos_atualizar=bool(argv))
     comando = argv[0].lower()
     if comando == "instalar":
         inicializacao.instalar()

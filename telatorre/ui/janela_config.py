@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from telatorre import inicializacao, monitores
+from telatorre import VERSAO, inicializacao, monitores
 from telatorre.modelo import Config, Layout, MonitorParede, Programa, Site, Zona, perfil_padrao
 from telatorre.parede import conflitos, novo_id, parede_confere, parede_padrao, validar_zona
 from telatorre.ui.dialogo_senha import criar_senha
@@ -551,6 +551,11 @@ class JanelaConfig(QDialog):
         self.campo_recuo = numero(a.recuo_s, 0, 3600, " s")
         self.campo_manutencao = numero(a.manutencao_min, 1, 600, " min")
         self.campo_abertura = numero(a.timeout_abertura_s, 10, 600, " s")
+        self.campo_atualizar = QCheckBox("Procurar atualizações automaticamente")
+        self.campo_atualizar.setChecked(a.atualizar_automatico)
+        self.campo_intervalo_atualizacao = numero(a.intervalo_atualizacao_h, 1, 168, " h")
+        self.campo_atualizar.toggled.connect(self.campo_intervalo_atualizacao.setEnabled)
+        self.campo_intervalo_atualizacao.setEnabled(a.atualizar_automatico)
         self.campo_navegador = QLineEdit(a.caminho_navegador)
         procurar = QPushButton("Procurar…")
         procurar.clicked.connect(self._procurar_navegador)
@@ -572,6 +577,9 @@ class JanelaConfig(QDialog):
         f.addRow("Modo manutenção dura:", self.campo_manutencao)
         f.addRow("Tempo para um site/programa abrir:", self.campo_abertura)
         f.addRow("Navegador:", linha_nav)
+        f.addRow("Versão instalada:", QLabel(VERSAO))
+        f.addRow(self.campo_atualizar)
+        f.addRow("Procurar atualização a cada:", self.campo_intervalo_atualizacao)
         f.addRow(self.iniciar_windows)
         f.addRow(trocar_senha)
         return pagina
@@ -599,6 +607,8 @@ class JanelaConfig(QDialog):
         a.manutencao_min = self.campo_manutencao.value()
         a.timeout_abertura_s = self.campo_abertura.value()
         a.caminho_navegador = self.campo_navegador.text().strip()
+        a.atualizar_automatico = self.campo_atualizar.isChecked()
+        a.intervalo_atualizacao_h = self.campo_intervalo_atualizacao.value()
 
     # ---------- rodapé ----------
 

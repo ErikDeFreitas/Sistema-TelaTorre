@@ -75,6 +75,8 @@ class Ajustes:
     manutencao_min: int = 15
     timeout_abertura_s: int = 60
     caminho_navegador: str = NAVEGADOR_PADRAO
+    atualizar_automatico: bool = True
+    intervalo_atualizacao_h: int = 6
 
 
 @dataclass

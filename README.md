@@ -64,6 +64,20 @@ O que o vigia faz a cada 5 segundos:
 
 Os tempos podem ser mudados em Configurar > **Ajustes**.
 
+## Atualização automática
+
+O TelaTorre procura uma versão nova nas Releases do GitHub (`ErikDeFreitas/Sistema-TelaTorre`) ao abrir e
+a cada 6 horas. Achou, mostra por cima de tudo, no monitor da esquerda, uma barra com o progresso do
+download, confere o arquivo pelo `.sha256`, troca o `TelaTorre.exe` e reinicia sozinho. As janelas da parede
+continuam abertas: a versão nova só as retoma.
+
+- Em modo manutenção ou com a configuração aberta, espera e atualiza depois.
+- Sem internet ou com arquivo corrompido: registra no log e tenta de novo na próxima vez; nada muda na parede.
+- Menu do ícone → **Procurar atualização agora…** (pede a senha) procura na hora e diz o resultado.
+- Em **Configurar → Ajustes** dá para desligar a busca automática ou mudar o intervalo, e ver a versão instalada.
+- Para lançar uma versão: suba `VERSAO` em `telatorre/__init__.py`, gere o exe e publique uma Release com a tag
+  `vX.Y.Z` contendo `TelaTorre.exe` e `TelaTorre.exe.sha256`.
+
 ## Esqueci a senha
 
 No PowerShell, na pasta do TelaTorre: `.\TelaTorre.exe redefinir-senha`. A próxima abertura da

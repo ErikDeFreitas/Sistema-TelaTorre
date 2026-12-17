@@ -37,3 +37,26 @@ def test_sincronizar_senha_le_do_disco():
     salvar_config(Config([], [], None, senha_hash=None), caminhos.caminho_config())
     sincronizar_senha(em_memoria, caminhos.caminho_config())
     assert em_memoria.senha_hash is None
+
+
+def test_apos_atualizar_abre_a_interface_esperando_a_antiga(monkeypatch):
+    import telatorre.ui.aplicacao as aplicacao
+
+    chamadas = []
+    monkeypatch.setattr(aplicacao, "executar", lambda apos_atualizar=False: chamadas.append(apos_atualizar) or 0)
+    assert app.main(["--apos-atualizar"]) == 0
+    assert app.main([]) == 0
+    assert chamadas == [True, False]
+
+
+def test_aguardar_instancia_sair():
+    from telatorre.ui.aplicacao import aguardar_instancia_sair
+
+    relogio = [0.0]
+    respostas = iter([True, True, False])
+    assert aguardar_instancia_sair(lambda: next(respostas), lambda s: relogio.__setitem__(0, relogio[0] + s),
+                                   lambda: relogio[0], limite_s=15)
+    relogio[0] = 0.0
+    assert not aguardar_instancia_sair(lambda: True, lambda s: relogio.__setitem__(0, relogio[0] + s),
+                                       lambda: relogio[0], limite_s=15)
+    assert relogio[0] >= 15

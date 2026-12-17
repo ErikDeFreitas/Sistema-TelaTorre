@@ -6,6 +6,7 @@ import copy
 import logging
 import sys
 import time
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from PySide6.QtCore import QTimer
@@ -19,6 +20,7 @@ from telatorre.modelo import Config, carregar_config, salvar_config
 from telatorre.parede import layout_inicial, parede_padrao
 from telatorre.registro import configurar_log
 from telatorre.sistema_windows import SistemaWindows
+from telatorre.ui.atualizacao import Atualizacao
 from telatorre.ui.bandeja import Bandeja
 from telatorre.ui.dialogo_senha import pedir_senha
 from telatorre.vigia import StatusVigia, Vigia
@@ -68,6 +70,12 @@ class Controlador:
         self.observador = ObservadorMovimento(self.vigia.registrar_movimento_manual)
         self.observador.iniciar()
         QTimer.singleShot(0, self.tick)
+        self.atualizacao = Atualizacao(self)
+        self.atualizacao.iniciar()
+        self.timer_atualizacao = QTimer()
+        self.timer_atualizacao.timeout.connect(self.atualizacao.verificar_se_hora)
+        self.timer_atualizacao.start(60 * 1000)  # confere a cada minuto se já é hora de procurar
+        QTimer.singleShot(30 * 1000, self.atualizacao.verificar_se_hora)  # primeira busca logo após abrir
 
     def _ajustar_timer(self) -> None:
         self.timer.start(max(1, self.vigia.config.ajustes.intervalo_vigia_s) * 1000)
@@ -141,6 +149,14 @@ class Controlador:
         self._ajustar_timer()
         log.info("Configuração salva%s", f"; layout ativo: {nova.layout_ativo}" if ativo_mudou else "")
 
+    def procurar_atualizacao(self) -> None:
+        if self._autorizado():
+            self.atualizacao.procurar_agora()
+
+    def preparar_saida(self) -> None:
+        """Antes de trocar o exe: grava onde estão as janelas para a versão nova retomá-las."""
+        salvar_estado(self.vigia.estado, caminhos.caminho_estado())
+
     def sair(self) -> None:
         if not self._autorizado():
             return
@@ -162,7 +178,26 @@ def _avisar_instancia_existente() -> bool:
     return True
 
 
-def executar() -> int:
+def aguardar_instancia_sair(existe: Callable[[], bool], esperar: Callable[[float], None],
+                            relogio: Callable[[], float], limite_s: float = 15) -> bool:
+    """Depois de uma atualização: espera a versão antiga liberar a instância única. True se liberou."""
+    fim = relogio() + limite_s
+    while existe():
+        if relogio() >= fim:
+            return False
+        esperar(0.25)
+    return True
+
+
+def _instancia_existe() -> bool:
+    socket = QLocalSocket()
+    socket.connectToServer(NOME_INSTANCIA)
+    ligado = socket.waitForConnected(200)
+    socket.abort()
+    return ligado
+
+
+def executar(apos_atualizar: bool = False) -> int:
     dpi.garantir_dpi_por_monitor()
     if getattr(sys, "frozen", False):
         import ctypes
@@ -171,6 +206,8 @@ def executar() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("TelaTorre")
     app.setQuitOnLastWindowClosed(False)
+    if apos_atualizar and not aguardar_instancia_sair(_instancia_existe, time.sleep, time.monotonic):
+        return 0  # a versão antiga não saiu; ela continua rodando
     if _avisar_instancia_existente():
         return 0
     QLocalServer.removeServer(NOME_INSTANCIA)
@@ -192,9 +229,10 @@ def executar() -> int:
     def nova_conexao():
         conexao = servidor.nextPendingConnection()
         conexao.waitForReadyRead(500)
-        conexao.readAll()
+        pedido = bytes(conexao.readAll())
         conexao.disconnectFromServer()
-        controlador.abrir_configuracao()
+        if pedido == b"mostrar":  # a versão nova só sonda; não abre a configuração
+            controlador.abrir_configuracao()
 
     servidor.newConnection.connect(nova_conexao)
     return app.exec()

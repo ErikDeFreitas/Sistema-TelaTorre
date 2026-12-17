@@ -70,6 +70,7 @@ class Bandeja(QSystemTrayIcon):
         manutencao.triggered.connect(lambda: c.alternar_manutencao())
         self.menu.addAction(manutencao)
         self.menu.addSeparator()
+        self.menu.addAction("Procurar atualização agora…", c.procurar_atualizacao)
         self.menu.addAction("Sair", c.sair)
 
     def _clicado(self, motivo) -> None:

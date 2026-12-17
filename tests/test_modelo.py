@@ -133,3 +133,19 @@ def test_config_travado_por_outro_programa_nao_derruba(tmp_path, monkeypatch):
 
     monkeypatch.setattr(os, "replace", negar)
     assert carregar_config(caminho) is None
+
+
+def test_ajustes_de_atualizacao_padrao_e_ida_e_volta(tmp_path):
+    from telatorre.modelo import Ajustes
+
+    caminho = tmp_path / "config.json"
+    caminho.write_text(json.dumps({"versao": 1, "parede": [], "layouts": [], "layout_ativo": None,
+                                   "ajustes": {"intervalo_vigia_s": 7}}), encoding="utf-8")
+    config = carregar_config(caminho)
+    assert config.ajustes.atualizar_automatico is True
+    assert config.ajustes.intervalo_atualizacao_h == 6
+    config.ajustes = Ajustes(atualizar_automatico=False, intervalo_atualizacao_h=24)
+    salvar_config(config, caminho)
+    lido = carregar_config(caminho)
+    assert lido.ajustes.atualizar_automatico is False
+    assert lido.ajustes.intervalo_atualizacao_h == 24

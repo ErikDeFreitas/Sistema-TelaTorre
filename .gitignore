@@ -10,3 +10,4 @@ graphify-out/cache/
 graphify-out/.graphify_*
 graphify-out/cost.json
 .claude/settings.json
+graphify-out/[0-9]*/
