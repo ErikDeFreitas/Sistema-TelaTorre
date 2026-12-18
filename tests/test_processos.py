@@ -218,3 +218,81 @@ def test_midia_abre_como_site_com_sua_pagina(sistema, monkeypatch, tmp_path):
     monkeypatch.setattr(sistema_windows.janelas, "listar", lambda pids=None: [_janela(10, 6)])
     assert sistema.encontrar_janela(v, set()) == 10
     assert pastas[-1].name == midia.perfil_midia(v)
+
+
+# --- script Python (.py / .pyw) direto no campo Executável ---------------------------------------
+
+
+def _python_falso(tmp_path, nome):
+    exe = tmp_path / "Python313" / nome
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    exe.write_text("")
+    return exe
+
+
+def test_script_py_roda_com_o_python_na_pasta_do_script(tmp_path, monkeypatch):
+    script = tmp_path / "volks" / "automacao.py"
+    script.parent.mkdir()
+    script.write_text("")
+    python = _python_falso(tmp_path, "python.exe")
+    monkeypatch.setattr(processos.shutil, "which", lambda nome, path=None: str(python) if nome == "python" else None)
+    args, pasta = processos.comando_programa(Programa(str(script), ["--tela", "2"], "", "", ""))
+    assert args == [str(python), str(script), "--tela", "2"]
+    assert pasta == str(script.parent)
+
+
+def test_script_pyw_usa_o_pythonw_e_respeita_a_pasta_informada(tmp_path, monkeypatch):
+    script = tmp_path / "painel.pyw"
+    script.write_text("")
+    pythonw = _python_falso(tmp_path, "pythonw.exe")
+    monkeypatch.setattr(processos.shutil, "which", lambda nome, path=None: str(pythonw) if nome == "pythonw" else None)
+    args, pasta = processos.comando_programa(Programa(str(script), [], str(tmp_path), "", ""))
+    assert args[0] == str(pythonw)
+    assert pasta == str(tmp_path)
+
+
+def test_script_prefere_o_venv_do_proprio_projeto(tmp_path, monkeypatch):
+    script = tmp_path / "projeto" / "src" / "automacao.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("")
+    venv = tmp_path / "projeto" / ".venv" / "Scripts" / "python.exe"
+    venv.parent.mkdir(parents=True)
+    venv.write_text("")
+    monkeypatch.setattr(processos.shutil, "which", lambda nome, path=None: r"C:\Python313\python.exe")
+    assert processos.comando_programa(Programa(str(script), [], "", "", ""))[0][0] == str(venv)
+
+
+def test_script_ignora_o_atalho_da_loja_e_usa_o_py(tmp_path, monkeypatch):
+    script = tmp_path / "automacao.py"
+    script.write_text("")
+    loja = r"C:\Users\torre\AppData\Local\Microsoft\WindowsApps\python.exe"
+    achados = {"python": loja, "py": r"C:\Windows\py.exe"}
+    monkeypatch.setattr(processos.shutil, "which", lambda nome, path=None: achados.get(nome))
+    assert processos.comando_programa(Programa(str(script), [], "", "", ""))[0][0] == r"C:\Windows\py.exe"
+
+
+def test_script_sem_python_instalado_explica(tmp_path, monkeypatch):
+    script = tmp_path / "automacao.py"
+    script.write_text("")
+    monkeypatch.setattr(processos.shutil, "which", lambda nome, path=None: None)
+    with pytest.raises(OSError, match="Python não encontrado"):
+        processos.abrir_programa(Programa(str(script), [], "", "", ""))
+
+
+def test_script_que_nao_existe():
+    with pytest.raises(OSError, match="Script não encontrado"):
+        processos.abrir_programa(Programa(r"C:\nao\existe\automacao.py", [], "", "automacao.py", ""))
+
+
+def test_pids_de_script_casam_pela_linha_de_comando():
+    script = r"C:\Volks\automacao.py"
+    lista = [
+        ProcFalso(1, "python.exe", [r"C:\Python313\python.exe", r"c:/volks/AUTOMACAO.py"]),
+        ProcFalso(2, "python.exe", [r"C:\Python313\python.exe", r"C:\outro\painel.py"]),
+        ProcFalso(3, "py.exe", [r"C:\Windows\py.exe", script]),
+        ProcFalso(4, "notepad.exe", ["notepad.exe", script]),
+        ProcFalso(5, "pythonw.exe", [], negar=True),
+    ]
+    # o nome de processo "automacao.py" (sugerido pela versão antiga) não atrapalha
+    p = Programa(script, [], "", "automacao.py", "")
+    assert processos.pids_do_programa(p, lista) == {1, 3}

@@ -28,9 +28,10 @@ painéis (2×2):
 6. Na aba **Layouts**, o layout "Operação padrão" já vem com as zonas A (painel 1), B (5), C (2+6), D (3+7)
    e E (4+8). Clique em cada zona e escolha o conteúdo:
    - **Site:** o endereço. O perfil (onde ficam os logins salvos) é preenchido sozinho.
-   - **Programa:** o executável (para o programa Python, o `python.exe` ou `pythonw.exe`), os argumentos (o
-     caminho do `.py`, entre aspas se tiver espaço), a pasta de trabalho e, se precisar, um trecho do título
-     da janela para reconhecê-la.
+   - **Programa:** o executável, os argumentos, a pasta de trabalho e, se precisar, um trecho do título da
+     janela para reconhecê-la. Um script Python pode ir direto no campo do executável (`.py`, ou `.pyw` para
+     rodar sem a janela preta do console): o TelaTorre usa o `.venv` do projeto se houver (na pasta do script
+     ou até duas acima), senão o Python instalado, e roda na pasta do script se a pasta de trabalho ficar vazia.
    - **Imagem** ou **Vídeo:** o arquivo (no PC ou numa pasta da rede) e o ajuste: *Encaixar* (inteiro, com
      faixas pretas) ou *Preencher* (ocupa tudo e corta as sobras). No vídeo: repetir sem parar, mostrar os
      controles (pausar, voltar, volume) e com som (vem desligado). Formatos: JPG, PNG, GIF, WEBP, BMP; MP4, WEBM.
@@ -51,10 +52,10 @@ Menu do ícone (botão direito):
 | Item | O que faz | Senha |
 |------|-----------|-------|
 | Arrumar tudo agora | reabre o que falta e põe tudo no lugar na hora | não |
-| Configurar… | abre a configuração (o vigia fica parado enquanto ela está aberta) | sim |
+| Configurar… | abre a configuração (o vigia fica parado e as janelas "sempre no topo" saem do topo enquanto ela está aberta) | sim |
 | Trocar layout | ativa outro layout; janelas que não fazem parte dele são fechadas | sim |
-| Modo manutenção | para o vigia por 15 minutos para alguém mexer nas janelas | sim |
-| Sair | fecha o TelaTorre (as janelas continuam abertas) | sim |
+| Modo manutenção | para o vigia por 15 minutos para alguém mexer nas janelas (as "sempre no topo" também saem do topo) | sim |
+| Sair | fecha o TelaTorre e as janelas das zonas que ele abriu | sim |
 
 A cor do ícone mostra o estado: **verde** vigiando; **amarelo** em manutenção ou configuração aberta;
 **vermelho** as telas não batem com a configuração (parede desligada ou resolução diferente). No vermelho o

@@ -74,6 +74,9 @@ class SistemaWindows:
     def posicionar(self, hwnd: int, destino: Retangulo, sem_bordas: bool, no_topo: bool) -> None:
         janelas.posicionar(hwnd, destino, sem_bordas, no_topo)
 
+    def definir_topo(self, hwnd: int, no_topo: bool) -> None:
+        janelas.definir_topo(hwnd, no_topo)
+
     def travada(self, hwnd: int) -> bool:
         return janelas.travada(hwnd)
 

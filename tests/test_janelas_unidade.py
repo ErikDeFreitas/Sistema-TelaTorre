@@ -72,12 +72,17 @@ class _JanelaDoEdge:
     PAGINA = 99
     MARGENS = (8, 36, 7, 7)  # esquerda, topo, direita, baixo
 
-    def __init__(self):
+    def __init__(self, altura_maxima=None):
         self.ret = (500, 500, 300, 200)
         self.estilo = _win32.WS_CAPTION | _win32.WS_THICKFRAME
         self.recorte = None
+        # o Windows não deixa a janela passar da altura das telas (+22 px), a não ser que o
+        # SetWindowPos pule o aviso de mudança (WM_WINDOWPOSCHANGING), onde esse limite é aplicado
+        self.altura_maxima = altura_maxima
 
     def set_window_pos(self, hwnd, depois_de, x, y, largura, altura, flags):
+        if self.altura_maxima and not flags & _win32.SWP_NOSENDCHANGING:
+            altura = min(altura, self.altura_maxima)
         self.ret = (x, y, largura, altura)
         return 1
 
@@ -94,8 +99,8 @@ class _JanelaDoEdge:
         return 1
 
 
-def _edge_falso(monkeypatch):
-    jan = _JanelaDoEdge()
+def _edge_falso(monkeypatch, altura_maxima=None):
+    jan = _JanelaDoEdge(altura_maxima)
     monkeypatch.setattr(_win32, "IsWindow", lambda hwnd: True)
     monkeypatch.setattr(janelas, "responde", lambda hwnd: True)
     monkeypatch.setattr(_win32, "IsIconic", lambda hwnd: False)
@@ -132,3 +137,21 @@ def test_edge_com_bordas_fica_inteiro_e_sem_recorte(monkeypatch):
     janelas.posicionar(1, destino, sem_bordas=False, no_topo=False)
     assert jan.recorte is None
     assert jan.ret == (0, 0, 800, 600)
+
+
+def test_edge_sem_bordas_da_altura_das_telas_nao_fica_cortado(monkeypatch):
+    # zona das duas filas (2160 px): com a barra escondida em cima, a janela passa da altura
+    # das telas; se o Windows cortar, a página fica menor e o vigia reposiciona a cada volta (pisca)
+    jan = _edge_falso(monkeypatch, altura_maxima=2160 + 22)
+    destino = Retangulo(0, 0, 1920, 2160)
+    janelas.posicionar(1, destino, sem_bordas=True, no_topo=False)
+    assert janelas.info(1).retangulo == destino
+    assert jan.ret == (-8, -36, 1920 + 15, 2160 + 43)
+
+
+def test_programa_comum_continua_com_o_limite_do_windows(monkeypatch):
+    # só a janela do Edge pula o aviso; um programa comum decide o próprio tamanho
+    jan = _edge_falso(monkeypatch, altura_maxima=1000)
+    monkeypatch.setattr(_win32, "FindWindowExW", lambda *a: 0)
+    janelas.posicionar(1, Retangulo(0, 0, 800, 1200), sem_bordas=True, no_topo=False)
+    assert jan.ret[3] == 1000

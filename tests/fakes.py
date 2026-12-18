@@ -37,6 +37,7 @@ class SistemaFalso:
         self.janelas: dict[int, JanelaFalsa] = {}
         self.proximo_hwnd = 100
         self.atraso_janela = 0.0
+        self.topo: list[tuple[int, bool]] = []
         self.vida_janela: float | None = None
         self.erro_abrir: str | None = None
         self.abertos: list[tuple[float, tuple]] = []
@@ -121,6 +122,9 @@ class SistemaFalso:
         j = self.janelas[hwnd]
         j.retangulo = destino
         j.minimizada = False
+
+    def definir_topo(self, hwnd, no_topo):
+        self.topo.append((hwnd, no_topo))
 
     def travada(self, hwnd):
         return self.janelas[hwnd].travada

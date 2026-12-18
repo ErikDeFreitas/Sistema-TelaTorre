@@ -60,6 +60,7 @@ class Vigia:
         self.manutencao_ate: float | None = None
         self.config_aberta = False
         self.status: StatusVigia | None = None
+        self._topo_solto = False
         self._validar_estado_carregado()
 
     # ---------- consultas ----------
@@ -102,6 +103,12 @@ class Vigia:
         if status != self.status:
             log.info("Status do vigia: %s", status.value)
             self.status = status
+        # configurando ou em manutenção, as janelas "sempre no topo" deixam de ficar por cima, senão a
+        # configuração e o que a pessoa abrir para conferir (bloco de notas, explorador...) ficam por baixo
+        soltar = status in (StatusVigia.CONFIG_ABERTA, StatusVigia.MANUTENCAO)
+        if soltar != self._topo_solto:
+            self._topo_solto = soltar
+            self._aplicar_topo(not soltar)
         if status != StatusVigia.ATIVO:
             return status
         mudou = False
@@ -217,7 +224,26 @@ class Vigia:
             log.info("Zona %s: janela devolvida ao lugar", zona.nome)
         return False
 
+    def _aplicar_topo(self, no_topo: bool) -> None:
+        for zona in self._zonas_ativas():
+            e = self.estado.get(zona.id)
+            if zona.no_topo and e and e.hwnd:
+                try:
+                    self.sistema.definir_topo(e.hwnd, no_topo)
+                except Exception:
+                    log.exception("Não consegui mudar o 'sempre no topo' da zona %s", zona.nome)
+
     # ---------- comandos ----------
+
+    def fechar_tudo(self) -> None:
+        """Ao sair do TelaTorre: pede para fechar as janelas das zonas (só as que ele cuida)."""
+        for zona in self._zonas_ativas():
+            e = self.estado.get(zona.id)
+            if zona.conteudo is not None and e and e.hwnd and self.sistema.info_janela(e.hwnd) is not None:
+                self.sistema.fechar(e.hwnd, zona.conteudo, forcar=False)
+                log.info("Zona %s: janela fechada ao sair", zona.nome)
+        self.estado.clear()
+        self.ao_mudar_estado(self.estado)
 
     def arrumar_tudo(self) -> StatusVigia:
         self.manutencao_ate = None

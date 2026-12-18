@@ -161,6 +161,8 @@ class Controlador:
         if not self._autorizado():
             return
         log.info("TelaTorre encerrado pelo menu")
+        self.timer.stop()
+        self.vigia.fechar_tudo()
         self.observador.parar()
         self.bandeja.hide()
         self.app.quit()

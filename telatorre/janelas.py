@@ -134,9 +134,14 @@ def listar(pids: set[int] | None = None) -> list[JanelaInfo]:
 _TENTATIVAS_ENCAIXE = 3
 
 
-def _aplicar(hwnd: int, x: int, y: int, largura: int, altura: int, no_topo: bool) -> None:
+def _aplicar(hwnd: int, x: int, y: int, largura: int, altura: int, no_topo: bool, sem_limite: bool = False) -> None:
     depois_de = w.HWND_TOPMOST if no_topo else w.HWND_NOTOPMOST
     flags = w.SWP_NOACTIVATE | w.SWP_FRAMECHANGED | w.SWP_SHOWWINDOW
+    if sem_limite:
+        # O Windows não deixa a janela passar da altura das telas (+22 px). O Edge sem barra precisa
+        # passar: a barra dele fica escondida acima da zona. Sem isso, numa zona da altura das telas
+        # a página fica cortada, o vigia acha que saiu do lugar e reposiciona a cada volta (pisca).
+        flags |= w.SWP_NOSENDCHANGING
     w.SetWindowPos(hwnd, depois_de, x, y, largura, altura, flags)
 
 
@@ -154,6 +159,7 @@ def posicionar(hwnd: int, destino: Retangulo, sem_bordas: bool, no_topo: bool) -
         if novo != estilo:
             w.SetWindowLongPtrW(hwnd, w.GWL_STYLE, novo)
     _aplicar(hwnd, destino.x, destino.y, destino.largura, destino.altura, no_topo)
+    edge_sem_barra = sem_bordas and _ret_pagina(hwnd) is not None
     # Reaplica até a parte visível encaixar exato. Dois motivos para a 1ª vez não bastar:
     # - as bordas invisíveis do Windows 10/11 ficam fora da parte visível;
     # - ao chegar num monitor com outra escala, o programa se redimensiona sozinho pela
@@ -173,6 +179,7 @@ def posicionar(hwnd: int, destino: Retangulo, sem_bordas: bool, no_topo: bool) -
             destino.largura + esq + dir_,
             destino.altura + topo + baixo,
             no_topo,
+            edge_sem_barra,
         )
     _ajustar_recorte(hwnd, destino, sem_bordas)
     return True
@@ -188,6 +195,12 @@ def _ajustar_recorte(hwnd: int, destino: Retangulo, sem_bordas: bool) -> None:
         caixa = (x, y, x + destino.largura, y + destino.altura)
     if caixa != _recorte_atual(hwnd):
         _definir_recorte(hwnd, caixa)
+
+
+def definir_topo(hwnd: int, no_topo: bool) -> None:
+    """Liga ou desliga o "sempre no topo" sem mover, redimensionar nem ativar a janela."""
+    depois_de = w.HWND_TOPMOST if no_topo else w.HWND_NOTOPMOST
+    w.SetWindowPos(hwnd, depois_de, 0, 0, 0, 0, w.SWP_NOMOVE | w.SWP_NOSIZE | w.SWP_NOACTIVATE)
 
 
 def minimizar(hwnd: int) -> None:

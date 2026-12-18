@@ -385,3 +385,47 @@ def test_hwnd_salvo_valido_e_mantido():
     vigia.tick()
     assert vigia.estado["a"].hwnd == hx
     assert sistema.abertos == []
+
+
+def _com_janelas(zonas):
+    vigia, sistema, relogio, salvos = montar(zonas)
+    vigia.tick()
+    relogio.agora = 1
+    vigia.tick()
+    return vigia, sistema, relogio, salvos
+
+
+def test_configuracao_aberta_solta_o_sempre_no_topo_e_devolve_ao_fechar():
+    # com as janelas da parede sempre no topo, a configuração e um bloco de notas ficariam por baixo
+    vigia, sistema, relogio, _ = _com_janelas([Zona("a", "A", [1], X, no_topo=True), Zona("b", "B", [5], PY)])
+    a = vigia.estado["a"].hwnd
+    vigia.config_aberta = True
+    vigia.tick()
+    assert sistema.topo == [(a, False)]  # só a zona marcada "sempre no topo"
+    vigia.tick()
+    assert sistema.topo == [(a, False)]  # uma vez só, não a cada volta
+    vigia.config_aberta = False
+    vigia.tick()
+    assert sistema.topo == [(a, False), (a, True)]
+
+
+def test_modo_manutencao_tambem_solta_o_topo():
+    vigia, sistema, relogio, _ = _com_janelas([Zona("a", "A", [1], X, no_topo=True)])
+    a = vigia.estado["a"].hwnd
+    vigia.entrar_manutencao()
+    vigia.tick()
+    vigia.sair_manutencao()
+    vigia.tick()
+    assert sistema.topo == [(a, False), (a, True)]
+
+
+def test_fechar_tudo_fecha_as_janelas_que_o_telatorre_cuida():
+    vigia, sistema, relogio, salvos = _com_janelas([Zona("a", "A", [1], X), Zona("b", "B", [5], PY)])
+    hwnds = {vigia.estado["a"].hwnd, vigia.estado["b"].hwnd}
+    outra = sistema.criar_janela(Y)  # aberta por fora, não é de nenhuma zona
+    vigia.fechar_tudo()
+    assert {h for h, _ in sistema.fechados} == hwnds
+    assert all(not forcar for _, forcar in sistema.fechados)  # pede para fechar, não mata
+    assert outra in sistema.janelas
+    assert vigia.estado == {}
+    assert salvos[-1] == {}

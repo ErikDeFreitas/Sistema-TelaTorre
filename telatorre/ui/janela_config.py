@@ -40,6 +40,7 @@ from tcm_ui.themes import ESPACO
 from telatorre import VERSAO, inicializacao, monitores
 from telatorre.midia import EXTENSOES, formato_ok
 from telatorre.modelo import Config, Layout, Midia, MonitorParede, Programa, Site, Zona, perfil_padrao
+from telatorre.processos import e_script_python
 from telatorre.parede import conflitos, novo_id, parede_confere, parede_padrao, validar_zona
 from telatorre.ui.dialogo_senha import criar_senha
 from telatorre.ui.editor_parede import EditorParede, proximo_nome_zona, zona_do_painel
@@ -131,7 +132,7 @@ class FormZona(Cartao):
         self.perfil = CampoTexto()
         self.perfil.setToolTip("Sites com o mesmo perfil dividem os logins salvos.")
 
-        self.executavel = CampoTexto()
+        self.executavel = CampoTexto('ex.: "C:\\painel\\painel.exe" ou "C:\\volks\\automacao.py"')
         botao_exe = Botao("Procurar…", "secundario")
         botao_exe.clicked.connect(self._procurar_exe)
         linha_exe = QHBoxLayout()
@@ -145,7 +146,7 @@ class FormZona(Cartao):
         linha_pasta.addWidget(self.pasta)
         linha_pasta.addWidget(botao_pasta)
         self.processo = CampoTexto()
-        self.processo.setToolTip("Nome do processo dono da janela (ex.: python.exe).")
+        self.processo.setToolTip("Nome do processo dono da janela (ex.: python.exe). Para um .py, deixe vazio.")
         self.titulo = CampoTexto()
         self.titulo.setToolTip("Trecho do título da janela, para distinguir de outras do mesmo processo.")
 
@@ -262,12 +263,14 @@ class FormZona(Cartao):
             self._gravar()
 
     def _sugerir_processo(self) -> None:
-        if self.executavel.text().strip() and not self.processo.text().strip():
+        exe = self.executavel.text().strip()
+        # um .py é achado pela linha de comando do Python: não precisa do nome do processo
+        if exe and not e_script_python(exe) and not self.processo.text().strip():
             self.processo.setText(Path(self.executavel.text().strip()).name)
             self._gravar()
 
     def _procurar_exe(self) -> None:
-        caminho, _ = QFileDialog.getOpenFileName(self, "Executável", "", "Programas (*.exe *.bat *.cmd);;Todos (*.*)")
+        caminho, _ = QFileDialog.getOpenFileName(self, "Executável", "", "Programas (*.exe *.py *.pyw *.bat *.cmd);;Todos (*.*)")
         if caminho:
             self.executavel.setText(str(Path(caminho)))
             self._sugerir_processo()
@@ -332,7 +335,16 @@ class JanelaConfig(QDialog):
         self.controlador = controlador
         self.config: Config = copy.deepcopy(controlador.vigia.config)
         self.setWindowTitle(TITULO)
-        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        # sem "sempre no topo": enquanto ela está aberta, as janelas da parede saem do topo (vigia)
+        # um QDialog só traz o X: os botões de minimizar e maximizar entram aqui, sem o "?" de ajuda
+        self.setWindowFlags(
+            Qt.WindowType.Window
+            | Qt.WindowType.WindowTitleHint
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.WindowMinimizeButtonHint
+            | Qt.WindowType.WindowMaximizeButtonHint
+            | Qt.WindowType.WindowCloseButtonHint
+        )
         self.resize(1400, 860)
 
         abas = QTabWidget()

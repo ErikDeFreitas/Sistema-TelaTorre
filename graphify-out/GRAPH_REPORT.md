@@ -1,33 +1,33 @@
-# Graph Report - Sistema-TelaTorre  (2026-12-17)
+# Graph Report - Sistema-TelaTorre  (2026-12-18)
 
 ## Corpus Check
-- 54 files · ~26,976 words
+- 54 files · ~28,446 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .ini 1, .ico 1)
 
 ## Summary
-- 773 nodes · 2157 edges · 49 communities (29 shown, 20 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 178 edges (avg confidence: 0.9)
+- 806 nodes · 2231 edges · 49 communities (27 shown, 22 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 157 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3f035916`
+- Built from commit: `8bc10e4e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- aplicacao.py
+- Config
 - Editor da parede e geometria
-- test_app_cli.py
-- Janelas Win32 e DPI
+- Zona
+- Retangulo
 - Plano e design do projeto
-- JanelaConfig
-- Vigia e seus testes
+- test_app_cli.py
+- Midia
 - Controlador
-- DialogoTexto
-- Senha
+- Vigia
+- test_visual_tcm.py
 - Atualizacao
-- atualizacao.py
+- vigia.py
 - Tarefa de inicialização
 - test_atualizacao_ui.py
 - atualizador.py
@@ -35,48 +35,46 @@
 - aplicar_e_reiniciar
 - Atualizador automático do TelaTorre — desenho curto
 - Resposta
-- pytest
+- Bandeja
 - CLAUDE.md
-- SistemaFalso
-- Site
-- test_modelo.py
-- FormZona
+- test_janelas_windows.py
+- Programa
+- pytest
+- json
+- caminhos.py
+- JanelaConfig
 - modelo.py
-- DialogoAtualizacao
 - inicializacao.py
 - gerar_icone.py
-- caminhos.py
-- EstadoZona
+- aplicacao.py
 - .__init__
+- Atualizador automático — Implementation Plan
 - Review Focus
-- Bandeja
-- .__init__
-- aplicar_tema
-- .__init__
+- registro.py
 
 ## God Nodes (most connected - your core abstractions)
 1. `Retangulo` - 76 edges
 2. `Zona` - 67 edges
-3. `Site` - 51 edges
-4. `Programa` - 44 edges
+3. `Programa` - 47 edges
+4. `Site` - 46 edges
 5. `Config` - 44 edges
-6. `Midia` - 42 edges
-7. `JanelaConfig` - 38 edges
-8. `montar()` - 38 edges
-9. `Layout` - 31 edges
-10. `Vigia` - 26 edges
+6. `montar()` - 39 edges
+7. `Midia` - 38 edges
+8. `JanelaConfig` - 37 edges
+9. `Layout` - 33 edges
+10. `parede_padrao()` - 29 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 3: Interface e ligação` --references--> `Atualizacao`  [INFERRED]
-  docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/ui/atualizacao.py
 - `Task 1: Núcleo `telatorre/atualizador.py`` --references--> `ErroAtualizacao`  [INFERRED]
   docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/atualizador.py
 - `Atualizador automático — Implementation Plan` --references--> `Controlador`  [INFERRED]
   docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/ui/aplicacao.py
-- `Task 1: Núcleo `telatorre/atualizador.py`` --references--> `_abrir()`  [INFERRED]
-  docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/atualizador.py
 - `Task 2: Ajustes e argumento `--apos-atualizar`` --references--> `aguardar_instancia_sair()`  [INFERRED]
   docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/ui/aplicacao.py
+- `Task 1: Núcleo `telatorre/atualizador.py`` --references--> `_abrir()`  [INFERRED]
+  docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/atualizador.py
+- `Task 3: Interface e ligação` --references--> `Atualizacao`  [INFERRED]
+  docs/superpowers/plans/2026-12-17-atualizador.md → telatorre/ui/atualizacao.py
 
 ## Import Cycles
 - None detected.
@@ -86,47 +84,47 @@
 - **Camada Windows real atras da interface Sistema** — docs_superpowers_plans_2026_12_17_telatorre_arquitetura_nucleo_puro, docs_superpowers_plans_2026_12_17_telatorre_task4_estado_sistema, docs_superpowers_plans_2026_12_17_telatorre_task6_windows_janelas, docs_superpowers_plans_2026_12_17_telatorre_task7_processos_sistema [INFERRED 0.85]
 - **Regras de autocorrecao do vigia** — docs_superpowers_specs_2026_12_16_telatorre_design_vigia, docs_superpowers_plans_2026_12_17_telatorre_backoff_exponencial, docs_superpowers_specs_2026_12_16_telatorre_design_recuo_automatico, docs_superpowers_specs_2026_12_16_telatorre_design_parede_nao_confere, docs_superpowers_specs_2026_12_16_telatorre_design_modo_manutencao [INFERRED 0.85]
 
-## Communities (49 total, 20 thin omitted)
+## Communities (49 total, 22 thin omitted)
 
-### Community 0 - "aplicacao.py"
-Cohesion: 0.14
-Nodes (8): garantir_dpi_por_monitor(), configurar_log(), remover_log(), _avisar_instancia_existente(), config_inicial(), executar(), _instancia_existe(), test_log_cria_arquivo()
+### Community 0 - "Config"
+Cohesion: 0.23
+Nodes (15): Ajustes, carregar_config(), Config, salvar_config(), sincronizar_senha(), test_sincronizar_senha_le_do_disco(), _config(), test_ajustes_de_atualizacao_padrao_e_ida_e_volta() (+7 more)
 
 ### Community 1 - "Editor da parede e geometria"
-Cohesion: 0.08
-Nodes (38): MonitorParede, conflitos(), _contorno(), _faixa(), layout_inicial(), localizar_painel(), novo_id(), paineis_entre() (+30 more)
+Cohesion: 0.09
+Nodes (38): MonitorParede, conflitos(), _contorno(), _faixa(), layout_inicial(), localizar_painel(), paineis_entre(), paineis_livres() (+30 more)
 
-### Community 2 - "test_app_cli.py"
-Cohesion: 0.15
-Nodes (12): Task 2: Ajustes e argumento `--apos-atualizar`, avisar(), main(), _redefinir_senha(), aguardar_instancia_sair(), sincronizar_senha(), test_aguardar_instancia_sair(), test_apos_atualizar_abre_a_interface_esperando_a_antiga() (+4 more)
+### Community 2 - "Zona"
+Cohesion: 0.12
+Nodes (46): Layout, Zona, zona_do_painel(), StatusVigia, Relogio, test_proximo_nome_zona(), test_zona_do_painel(), avancar() (+38 more)
 
-### Community 3 - "Janelas Win32 e DPI"
-Cohesion: 0.06
-Nodes (42): _ajustar_recorte(), _aplicar(), _classe(), _definir_recorte(), _escondida_pelo_dwm(), info(), _janela_principal(), coletar() (+34 more)
+### Community 3 - "Retangulo"
+Cohesion: 0.07
+Nodes (40): _ajustar_recorte(), _aplicar(), _classe(), _definir_recorte(), definir_topo(), _escondida_pelo_dwm(), info(), _janela_principal() (+32 more)
 
 ### Community 4 - "Plano e design do projeto"
 Cohesion: 0.05
 Nodes (35): Backoff min(5*2^falhas, 300) s, TelaTorre plano de construcao, Review Focus (parede, abertura lenta, backoff, config corrompido, perfil compartilhado), Task 10: JanelaConfig e EditorParede, Task 11: TelaTorre.spec, gerar_exe.ps1, README, Task 1: caminhos e modelo da configuracao (modelo.py), Task 2: parede.py (numeracao, zonas, retangulos), Task 3: senha.py (pbkdf2_sha256) (+27 more)
 
-### Community 5 - "JanelaConfig"
-Cohesion: 0.17
-Nodes (3): avisar(), confirmar(), JanelaConfig
+### Community 5 - "test_app_cli.py"
+Cohesion: 0.18
+Nodes (10): Task 2: Ajustes e argumento `--apos-atualizar`, avisar(), main(), _redefinir_senha(), aguardar_instancia_sair(), test_aguardar_instancia_sair(), test_apos_atualizar_abre_a_interface_esperando_a_antiga(), test_argumento_desconhecido() (+2 more)
 
-### Community 6 - "Vigia e seus testes"
-Cohesion: 0.10
-Nodes (43): Layout, Zona, zona_do_painel(), StatusVigia, Vigia, Relogio, test_proximo_nome_zona(), test_zona_do_painel() (+35 more)
+### Community 6 - "Midia"
+Cohesion: 0.09
+Nodes (17): formato_ok(), pagina_html(), perfil_midia(), site_da_midia(), _uri(), chave_conteudo(), grupo_janelas(), Midia (+9 more)
 
-### Community 8 - "DialogoTexto"
-Cohesion: 0.25
-Nodes (5): DialogoTexto, _escolher(), pedir_texto(), _por_cima(), test_dialogo_de_texto_devolve_o_digitado()
+### Community 9 - "test_visual_tcm.py"
+Cohesion: 0.07
+Nodes (34): _derivar(), gerar_hash(), senha_valida(), verificar(), _caixa(), _aviso(), criar_dialogo(), criar_senha() (+26 more)
 
-### Community 9 - "Senha"
-Cohesion: 0.16
-Nodes (19): Config, _derivar(), gerar_hash(), senha_valida(), verificar(), _aviso(), criar_dialogo(), criar_senha() (+11 more)
+### Community 10 - "Atualizacao"
+Cohesion: 0.08
+Nodes (5): Task 3: Interface e ligação, Atualizacao, DialogoAtualizacao, _mb(), buscar()
 
-### Community 11 - "atualizacao.py"
-Cohesion: 0.32
-Nodes (3): _caixa(), _em_thread(), _encerrar_processo()
+### Community 11 - "vigia.py"
+Cohesion: 0.15
+Nodes (3): Sistema, _espera(), _fora_do_lugar()
 
 ### Community 12 - "Tarefa de inicialização"
 Cohesion: 0.67
@@ -156,29 +154,29 @@ Nodes (7): Abordagens, Atualizador automático do TelaTorre — desenho curto, D
 Cohesion: 0.25
 Nodes (3): rede(), abrir(), Resposta
 
-### Community 23 - "SistemaFalso"
-Cohesion: 0.16
-Nodes (4): chave_conteudo(), grupo_janelas(), JanelaFalsa, SistemaFalso
+### Community 23 - "test_janelas_windows.py"
+Cohesion: 0.24
+Nodes (7): garantir_dpi_por_monitor(), _avisar_instancia_existente(), executar(), _instancia_existe(), bloco_de_notas(), _esperar(), test_dpi_por_monitor()
 
-### Community 24 - "Site"
-Cohesion: 0.05
-Nodes (54): listar(), formato_ok(), pagina_html(), perfil_midia(), site_da_midia(), _uri(), Midia, Programa (+46 more)
+### Community 24 - "Programa"
+Cohesion: 0.06
+Nodes (50): listar(), Programa, Site, abrir_programa(), abrir_site(), ambiente_limpo(), argumentos_site(), comando_programa() (+42 more)
 
-### Community 28 - "test_modelo.py"
-Cohesion: 0.28
-Nodes (12): Ajustes, carregar_config(), salvar_config(), _config(), test_ajustes_de_atualizacao_padrao_e_ida_e_volta(), test_campos_desconhecidos_e_faltando(), test_config_corrompido_vira_padrao(), test_config_ida_e_volta() (+4 more)
+### Community 29 - "json"
+Cohesion: 0.39
+Nodes (6): carregar_estado(), EstadoZona, salvar_estado(), _encerrar_processo(), test_estado_corrompido_vazio(), test_estado_ida_e_volta_so_hwnd()
 
-### Community 29 - "FormZona"
-Cohesion: 0.15
-Nodes (6): perfil_padrao(), FormZona, test_perfil_padrao(), app(), test_formulario_de_imagem_e_video(), test_formulario_mostra_so_os_campos_do_tipo()
+### Community 32 - "caminhos.py"
+Cohesion: 0.40
+Nodes (7): caminho_config(), caminho_estado(), pasta_dados(), pasta_logs(), pasta_midia(), pasta_perfis(), test_pasta_dados_usa_variavel()
 
-### Community 35 - "modelo.py"
-Cohesion: 0.17
+### Community 35 - "JanelaConfig"
+Cohesion: 0.07
+Nodes (10): perfil_padrao(), listar(), novo_id(), _formulario(), FormZona, _indice_tipo(), JanelaConfig, test_monitores_lista_algum() (+2 more)
+
+### Community 36 - "modelo.py"
+Cohesion: 0.36
 Nodes (5): config_de_dict(), config_para_dict(), _conteudo_de_dict(), _conteudo_para_dict(), _filtrar()
-
-### Community 36 - "DialogoAtualizacao"
-Cohesion: 0.15
-Nodes (3): Task 3: Interface e ligação, DialogoAtualizacao, _mb()
 
 ### Community 37 - "inicializacao.py"
 Cohesion: 0.36
@@ -188,41 +186,33 @@ Nodes (7): comando_inicio(), desinstalar(), instalado(), instalar(), chave(), te
 Cohesion: 0.31
 Nodes (4): desenhar(), gravar_ico(), main(), png()
 
-### Community 39 - "caminhos.py"
-Cohesion: 0.40
-Nodes (7): caminho_config(), caminho_estado(), pasta_dados(), pasta_logs(), pasta_midia(), pasta_perfis(), test_pasta_dados_usa_variavel()
-
-### Community 40 - "EstadoZona"
-Cohesion: 0.51
-Nodes (5): carregar_estado(), EstadoZona, salvar_estado(), test_estado_corrompido_vazio(), test_estado_ida_e_volta_so_hwnd()
-
 ### Community 42 - "Review Focus"
-Cohesion: 0.22
-Nodes (7): Atualizador automático — Implementation Plan, Global Constraints, Review Focus, Task 1: Núcleo `telatorre/atualizador.py`, Task 4: Exe e verificação real, hora_de_verificar(), test_hora_de_verificar()
-
-### Community 46 - "aplicar_tema"
 Cohesion: 0.33
-Nodes (5): _aplicar(), aplicar_tema(), _extra(), test_tema_coloca_o_icone_do_telatorre_nas_janelas(), test_tema_tcm_inclui_estilo_das_abas()
+Nodes (5): Review Focus, Task 1: Núcleo `telatorre/atualizador.py`, Task 4: Exe e verificação real, hora_de_verificar(), test_hora_de_verificar()
+
+### Community 48 - "registro.py"
+Cohesion: 0.36
+Nodes (3): configurar_log(), remover_log(), test_log_cria_arquivo()
 
 ## Knowledge Gaps
 - **13 isolated node(s):** `Task 8: registro.py, inicializacao.py (chave Run), app.py CLI`, `Instalar na maquina da torre (TelaTorre.exe instalar)`, `psutil==7.2.2`, `pyinstaller==6.22.3`, `pytest==9.2.0` (+8 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 185 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 191 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Retangulo` connect `Janelas Win32 e DPI` to `aplicacao.py`, `Editor da parede e geometria`, `modelo.py`, `Vigia e seus testes`, `SistemaFalso`, `Site`, `test_modelo.py`?**
-  _High betweenness centrality (0.098) - this node is a cross-community bridge._
-- **Are the 12 inferred relationships involving `Retangulo` (e.g. with `abrir_site()` and `argumentos_site()`) actually correct?**
-  _`Retangulo` has 12 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Retangulo` connect `Retangulo` to `Config`, `Editor da parede e geometria`, `Zona`, `JanelaConfig`, `modelo.py`, `Midia`, `aplicacao.py`, `test_visual_tcm.py`, `vigia.py`, `test_janelas_windows.py`, `Programa`?**
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
+- **Are the 6 inferred relationships involving `Retangulo` (e.g. with `parede_confere()` and `parede_padrao()`) actually correct?**
+  _`Retangulo` has 6 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Task 8: registro.py, inicializacao.py (chave Run), app.py CLI`, `Instalar na maquina da torre (TelaTorre.exe instalar)`, `psutil==7.2.2` to the rest of the system?**
   _13 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `aplicacao.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.13768115942028986 - nodes in this community are weakly interconnected._
-- **Why does `JanelaConfig` connect `JanelaConfig` to `aplicacao.py`, `Editor da parede e geometria`, `inicializacao.py`, `Vigia e seus testes`, `Controlador`, `Senha`, `.__init__`, `.alternar_manutencao`, `FormZona`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
-- **Are the 5 inferred relationships involving `Zona` (e.g. with `resumo_conteudo()` and `zona_do_painel()`) actually correct?**
-  _`Zona` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Editor da parede e geometria` be split into smaller, more focused modules?**
-  _Cohesion score 0.0761904761904762 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09013914095583787 - nodes in this community are weakly interconnected._
+- **Why does `JanelaConfig` connect `JanelaConfig` to `test_visual_tcm.py`, `Controlador`, `inicializacao.py`, `aplicacao.py`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `Zona` (e.g. with `resumo_conteudo()` and `zona_do_painel()`) actually correct?**
+  _`Zona` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Should `Zona` be split into smaller, more focused modules?**
+  _Cohesion score 0.12191582002902758 - nodes in this community are weakly interconnected._

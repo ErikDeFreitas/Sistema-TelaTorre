@@ -81,3 +81,40 @@ def test_formulario_de_imagem_e_video(app):
     assert form.caixa.isRowVisible(form.linha_arquivo) and form.caixa.isRowVisible(form.ajuste)
     assert not form.caixa.isRowVisible(form.repetir) and not form.caixa.isRowVisible(form.som)
     assert zona.conteudo.tipo == "imagem" and zona.conteudo.arquivo == r"C:\v\a.mp4"
+
+
+def test_configuracao_nao_fica_sempre_no_topo(app):
+    # se ficasse, um bloco de notas aberto para conferir algo ficaria por baixo dela
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import Qt
+
+    from telatorre.modelo import Config, Layout
+    from telatorre.parede import parede_padrao
+    from telatorre.modelo import Retangulo
+    from telatorre.ui.janela_config import JanelaConfig
+
+    telas = [Retangulo(0, 0, 3840, 2160), Retangulo(3840, 0, 3840, 2160)]
+    config = Config(parede=parede_padrao(telas), layouts=[Layout("L1", [])], layout_ativo="L1")
+    vigia = SimpleNamespace(config=config, manutencao_ate=None)
+    janela = JanelaConfig(SimpleNamespace(vigia=vigia, sistema=None))
+    assert not janela.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+
+
+def test_configuracao_tem_minimizar_e_maximizar(app):
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import Qt
+
+    from telatorre.modelo import Config, Layout, Retangulo
+    from telatorre.parede import parede_padrao
+    from telatorre.ui.janela_config import JanelaConfig
+
+    telas = [Retangulo(0, 0, 3840, 2160), Retangulo(3840, 0, 3840, 2160)]
+    config = Config(parede=parede_padrao(telas), layouts=[Layout("L1", [])], layout_ativo="L1")
+    janela = JanelaConfig(SimpleNamespace(vigia=SimpleNamespace(config=config, manutencao_ate=None), sistema=None))
+    flags = janela.windowFlags()
+    assert flags & Qt.WindowType.WindowMinimizeButtonHint
+    assert flags & Qt.WindowType.WindowMaximizeButtonHint
+    assert flags & Qt.WindowType.WindowCloseButtonHint
+    assert not flags & Qt.WindowType.WindowContextHelpButtonHint
